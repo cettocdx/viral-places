@@ -1,4 +1,5 @@
 import { Linking, Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
+import { placeShareMessage } from '@/lib/share-link';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -114,7 +115,7 @@ export function PlaceDetailScreen({ id }: { id: string }) {
         <Icon sf="chevron.left" material="arrow-back" size={20} color={chromeColor} />
       </IconButton>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <IconButton appearance={hasHero ? 'map' : 'surface'} accessibilityLabel={t('place.share')} onPress={() => place.data && void Share.share({ message: `${[place.data.name, place.data.neighborhood].filter(Boolean).join(' · ')}\n${directionsUrl(place.data.location.lat, place.data.location.lng)}` }).catch(() => {})}>
+        <IconButton appearance={hasHero ? 'map' : 'surface'} accessibilityLabel={t('place.share')} onPress={() => place.data && void Share.share({ message: placeShareMessage(place.data) }).catch(() => {})}>
           <Icon sf="square.and.arrow.up" material="ios-share" size={20} color={chromeColor} />
         </IconButton>
         <SaveButton appearance={hasHero ? 'map' : 'surface'} venueId={id} variant="icon" onPress={() => router.push({ pathname: '/save-to-collection', params: { venueId: id } })} />

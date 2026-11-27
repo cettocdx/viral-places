@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { placeShareMessage } from '@/lib/share-link';
 import { Animated, FlatList, Pressable, Share, Text, View, useWindowDimensions, type ViewToken } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -98,7 +99,7 @@ const ReelPage = memo(function ReelPage({ item, active, preload, width, height, 
     hapticCommit();
     track('feed.share');
     setSharing(true);
-    void Share.share({ message: `${item.name}${item.neighborhood ? ` · ${item.neighborhood}` : ''}\n${directionsUrl(item.location.lat, item.location.lng)}` })
+    void Share.share({ message: placeShareMessage(item) })
       .catch(() => {})
       .finally(() => setTimeout(() => setSharing(false), 400));
   };

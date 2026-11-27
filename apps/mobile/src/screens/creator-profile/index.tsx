@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { creatorShareMessage } from '@/lib/share-link';
 import { ScrollView, Share, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -57,7 +58,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
       <IconButton accessibilityLabel={t('place.back')} onPress={() => router.back()} testID="creator-back">
         <Icon sf="chevron.left" material="arrow-back" size={20} color={colors.textPrimary} />
       </IconButton>
-      <IconButton accessibilityLabel={t('place.share')} onPress={() => creator.data && Share.share({ message: `${creator.data.displayName} · Elsewhere` })}>
+      <IconButton accessibilityLabel={t('place.share')} onPress={() => creator.data && void Share.share({ message: creatorShareMessage(creator.data) }).catch(() => {})}>
         <Icon sf="square.and.arrow.up" material="ios-share" size={20} color={colors.textPrimary} />
       </IconButton>
     </View>
