@@ -53,7 +53,7 @@ export function CityPickerSheet() {
               borderCurve: 'continuous',
               borderWidth: 1,
               borderColor: selected ? colors.primaryAction : hairline,
-              backgroundColor: pressed ? pressedTint() : colors.surface,
+              backgroundColor: selected ? pressedTint(0.07) : pressed ? pressedTint() : colors.surface,
               opacity: available ? 1 : 0.5,
             })}
             testID={`city-picker-${c.id}`}

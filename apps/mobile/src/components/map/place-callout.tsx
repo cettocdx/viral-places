@@ -79,7 +79,8 @@ function MetaRow({ item, rating, videos, style }: { item: MapPlaceItemDto; ratin
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 5 }, style]}>
       <Icon sf="play.fill" material="play-arrow" size={12} color={C.star} />
-      <Text style={text}>{label}{videos ? ` · ${t('callout.videos', { count: videos })}` : ''}</Text>
+      {/* Kategori kartın tepesindeki etikette zaten yazıyor; burada yinelenmez. */}
+      <Text style={text}>{videos ? t('callout.videos', { count: videos }) : label}</Text>
     </View>
   );
 }

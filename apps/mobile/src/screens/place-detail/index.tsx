@@ -3,7 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlaceDetailDto, SummaryItemDto } from '@viral-places/contracts';
-import { CATEGORY_META, type ClaimType } from '@viral-places/domain';
+import { CATEGORY_META, formatCompactCount, type ClaimType } from '@viral-places/domain';
 import { categoryColor, colors, hairline, mapTheme, pressedTint, radius, spacing } from '@/theme';
 import { useT } from '@/hooks/use-t';
 import { usePlace } from '@/lib/api/hooks';
@@ -22,6 +22,8 @@ import { CalloutVideo } from '@/components/map/callout-video';
 import { StickerText } from '@/components/map/sticker-text';
 import { sourcePlayback } from '@/lib/source-playback';
 import { appConfig } from '@/lib/config';
+import { useSoundStore } from '@/features/playback/sound';
+import { useVisitToggle } from '@/features/visits/use-visit-toggle';
 
 /** Fotoğraflı üst alanın yüksekliği (ADR-021); içerik kartı 24pt üstüne biner. */
 const HERO_HEIGHT = 460;
@@ -40,7 +42,7 @@ import { directionsUrl } from '@/lib/directions';
 import { OpenNow, PracticalRows } from '@/components/practical-info';
 
 /** Özet satırı — sade: ikon yok (ürün sahibi, 19.09.2026); kalın etiket + metin + kaynak atfı. */
-function SummaryRow({ item, t, sourceLabel }: { item: SummaryItemDto; t: ReturnType<typeof useT>['t']; sourceLabel: string | null }) {
+function SummaryRow({ item, t, locale, sourceLabel }: { item: SummaryItemDto; t: ReturnType<typeof useT>['t']; locale: string; sourceLabel: string | null }) {
   return (
     <View style={{ gap: 2, paddingVertical: spacing.xs }}>
       <ThemedText>
@@ -49,9 +51,26 @@ function SummaryRow({ item, t, sourceLabel }: { item: SummaryItemDto; t: ReturnT
       </ThemedText>
       <ThemedText variant="caption" tone="secondary">
         {sourceLabel ? `${sourceLabel} · ` : ''}
-        {new Date(item.lastVerifiedAt).toLocaleDateString('tr-TR')}
+        {new Date(item.lastVerifiedAt).toLocaleDateString(locale === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
       </ThemedText>
     </View>
+  );
+}
+
+/** "Gideceğim" / "Gittim": akıştaki izlerin mekan sayfasındaki karşılığı; seçiliyken akıştaki renkle dolar. */
+function VisitPill({ label, sf, material, active, activeColor, onPress, testID }: { label: string; sf: string; material: string; active: boolean; activeColor: string; onPress: () => void; testID: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.chip, borderWidth: 1, borderColor: active ? activeColor : hairline, backgroundColor: active ? activeColor : pressed ? pressedTint(0.08) : colors.surface })}
+      testID={testID}
+    >
+      <Icon sf={sf} material={material as never} size={15} color={active ? mapTheme.ink : colors.textPrimary} />
+      <Text style={{ fontSize: 15, fontWeight: '600', color: active ? mapTheme.ink : colors.textPrimary }} numberOfLines={1}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -59,13 +78,17 @@ function SummaryRow({ item, t, sourceLabel }: { item: SummaryItemDto; t: ReturnT
 export function PlaceDetailScreen({ id }: { id: string }) {
   // Büyük yazıda iki CTA yan yana sığmıyordu: 1.3 üstünde alt alta yığılır (hook erken dönüşlerden önce çağrılır).
   const { fontScale } = useWindowDimensions();
-  const { t } = useT();
+  const { t, locale } = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const place = usePlace(id);
   const scrollRef = useRef<ScrollView>(null);
+  const { visit, toggle: toggleVisit } = useVisitToggle({ id, name: place.data?.name ?? '' }, 'place');
   const sourcesY = useRef(0);
   const [heroPlaying, setHeroPlaying] = useState(false);
+  // Sound follows the viewer's choice in the feed: a video they were listening to does not go silent here.
+  const soundMuted = useSoundStore((st) => st.muted);
+  const setSoundMuted = useSoundStore((st) => st.setMuted);
   const { width: screenWidth } = useWindowDimensions();
   // Üst alanın fotoğrafı ve videosu: gösterim hakkı olan ilk oynatılabilir kaynak (hak kuralları değişmedi).
   const heroSource = useMemo(() => {
@@ -91,7 +114,7 @@ export function PlaceDetailScreen({ id }: { id: string }) {
         <Icon sf="chevron.left" material="arrow-back" size={20} color={chromeColor} />
       </IconButton>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <IconButton appearance={hasHero ? 'map' : 'surface'} accessibilityLabel={t('place.share')} onPress={() => place.data && Share.share({ message: `${place.data.name} · Elsewhere` })}>
+        <IconButton appearance={hasHero ? 'map' : 'surface'} accessibilityLabel={t('place.share')} onPress={() => place.data && void Share.share({ message: `${[place.data.name, place.data.neighborhood].filter(Boolean).join(' · ')}\n${directionsUrl(place.data.location.lat, place.data.location.lng)}` }).catch(() => {})}>
           <Icon sf="square.and.arrow.up" material="ios-share" size={20} color={chromeColor} />
         </IconButton>
         <SaveButton appearance={hasHero ? 'map' : 'surface'} venueId={id} variant="icon" onPress={() => router.push({ pathname: '/save-to-collection', params: { venueId: id } })} />
@@ -102,7 +125,7 @@ export function PlaceDetailScreen({ id }: { id: string }) {
   if (place.isLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <SkeletonBlock height={320} rounded={0} />
+        <SkeletonBlock height={HERO_HEIGHT} rounded={0} />
         <View style={{ padding: spacing.lg, gap: spacing.md }}>
           <SkeletonBlock height={30} width="70%" />
           <SkeletonBlock height={18} width="40%" />
@@ -129,6 +152,13 @@ export function PlaceDetailScreen({ id }: { id: string }) {
   const creators = p.sources.map((s) => s.creator);
   // "uncertainty" satırları ("… hakkında bilgi yok") bilgi taşımaz; öne çıkanlar sade kalır (apple-design: Simplicity).
   const summaryItems = p.summary.items.filter((item) => item.claimType !== 'uncertainty');
+  // Tek kaynak üstte zaten oynuyorsa aynı video aşağıda bir kez daha listelenmez; kimin paylaştığı ve izlenme tek satırda.
+  const uniqueCreatorIds = new Set(creators.map((c) => c.id));
+  const heroViews = heroSource ? formatCompactCount(heroSource.views ?? null, locale) : null;
+  const soleCreatorLabel = uniqueCreatorIds.size === 1 && creators[0]
+    ? [`@${creators[0].handle}`, p.sources.length === 1 && heroViews ? t('callout.views', { count: heroViews }) : null].filter(Boolean).join(' · ')
+    : null;
+  const heroIsOnlySource = p.sources.length === 1 && heroCanPlay && heroPlaying && heroSource?.id === p.sources[0]!.id;
   const sourceLabelFor = (ids: string[]) => {
     const src = p.sources.find((s) => ids.includes(s.id));
     return src ? `@${src.creator.handle}` : null;
@@ -140,7 +170,7 @@ export function PlaceDetailScreen({ id }: { id: string }) {
         {/* Gece baskısı (ADR-021): üst alan mekanın kendi kaynak fotoğrafı; dokununca video burada, arayüzsüz oynar. */}
         <View style={{ height: HERO_HEIGHT, backgroundColor: categoryColor(p.category) }}>
           {heroPlaying && heroSource ? (
-            <CalloutVideo post={heroSource} width={screenWidth} height={HERO_HEIGHT} radius={0} controlsTop={insets.top + 64} creditBottom={24 + spacing.md} onClose={() => setHeroPlaying(false)} />
+            <CalloutVideo post={heroSource} width={screenWidth} height={HERO_HEIGHT} radius={0} controlsTop={insets.top + 64} creditBottom={24 + spacing.md} startMuted={soundMuted} onMutedChange={setSoundMuted} showCredit />
           ) : (
             <Pressable accessibilityRole="button" accessibilityLabel={heroCanPlay ? t('media.watch') : p.name} disabled={!heroCanPlay} onPress={() => setHeroPlaying(true)} style={{ flex: 1 }} testID="place-hero">
               {heroSource?.media.thumbnailUrl ? (
@@ -172,7 +202,7 @@ export function PlaceDetailScreen({ id }: { id: string }) {
           {heroPlaying ? (
             <View style={{ gap: 2 }}>
               <Text selectable style={{ fontSize: 28, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6, color: mapTheme.paper }} numberOfLines={2}>{p.name}</Text>
-              <Text style={{ fontSize: 15, color: 'rgba(255,255,255,0.7)' }} numberOfLines={1}>{[p.neighborhood, p.city.name].filter(Boolean).join(' · ')}</Text>
+              <Text style={{ fontSize: 15, color: 'rgba(255,255,255,0.7)' }} numberOfLines={1}>{[t(`pin.${p.category}`), p.neighborhood, p.city.name].filter(Boolean).join(' · ')}</Text>
             </View>
           ) : null}
           <View style={{ gap: spacing.sm }}>
@@ -182,8 +212,8 @@ export function PlaceDetailScreen({ id }: { id: string }) {
               </ThemedText>
             ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
-              <CreatorStack creators={creators} onPress={(cid) => router.push({ pathname: '/creators/[id]', params: { id: cid } })} />
-              {p.sources.length > 0 ? (
+              <CreatorStack creators={creators} label={soleCreatorLabel ?? undefined} onPress={(cid) => router.push({ pathname: '/creators/[id]', params: { id: cid } })} />
+              {p.sources.length > 1 ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('place.sourcesPill', { count: p.sources.length })}
@@ -201,7 +231,12 @@ export function PlaceDetailScreen({ id }: { id: string }) {
             </View>
           </View>
 
-          <View style={{ gap: spacing.md }} onLayout={(e) => { sourcesY.current = e.nativeEvent.layout.y + HERO_HEIGHT - 24; }}>
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <VisitPill label={t('reels.want')} sf={visit === 'want' ? 'flag.fill' : 'flag'} material="flag" active={visit === 'want'} activeColor="#FFD166" onPress={() => toggleVisit('want')} testID="place-want" />
+            <VisitPill label={t('reels.been')} sf={visit === 'been' ? 'checkmark.circle.fill' : 'checkmark.circle'} material="check-circle" active={visit === 'been'} activeColor="#7BE495" onPress={() => toggleVisit('been')} testID="place-been" />
+          </View>
+
+          {heroIsOnlySource ? null : <View style={{ gap: spacing.md }} onLayout={(e) => { sourcesY.current = e.nativeEvent.layout.y + HERO_HEIGHT - 24; }}>
             <ThemedText variant="sectionTitle">{t('place.sources')}</ThemedText>
             {p.sources.length === 0 ? (
               <ThemedText tone="secondary">{t('place.sourcesEmpty')}</ThemedText>
@@ -212,7 +247,7 @@ export function PlaceDetailScreen({ id }: { id: string }) {
                 ))}
               </ScrollView>
             )}
-          </View>
+          </View>}
 
           {/* Karar bilgisi (OSM): saat, adres, telefon, web — yoksa bölüm çizilmez (29.10.2026). */}
           {p.practical.openingHours || p.practical.address || p.practical.phone || p.practical.cuisine || p.websiteUrl ? (
@@ -228,7 +263,7 @@ export function PlaceDetailScreen({ id }: { id: string }) {
           {summaryItems.length > 0 ? (
             <View style={{ backgroundColor: colors.surface, borderRadius: radius.cardLarge, borderCurve: 'continuous', padding: spacing.lg, gap: spacing.md, borderWidth: 1, borderColor: hairline }}>
               <ThemedText variant="headline">{t('place.summary')}</ThemedText>
-              {summaryItems.map((item, idx) => <SummaryRow key={`${item.claimType}-${idx}`} item={item} t={t} sourceLabel={sourceLabelFor(item.sourcePostIds)} />)}
+              {summaryItems.map((item, idx) => <SummaryRow key={`${item.claimType}-${idx}`} item={item} t={t} locale={locale} sourceLabel={sourceLabelFor(item.sourcePostIds)} />)}
             </View>
           ) : null}
 

@@ -59,6 +59,7 @@ export default function RootLayout() {
             <Stack.Screen name="creators/[id]" />
             <Stack.Screen name="collections/[id]" />
             <Stack.Screen name="plans/[id]" />
+            <Stack.Screen name="visits/[status]" />
             <Stack.Screen name="settings/privacy" />
             <Stack.Screen
               name="save-to-collection"

@@ -37,7 +37,7 @@ export function MediaPlaceholder({ category, mode, size, aspect = 1 }: { categor
 }
 
 /** Video şeridi kartı (§7.3): creator, platform, tarih, reklam etiketi, izinli gösterim modu. */
-export function SourceVideoCard({ post, category, onCreatorPress, width = 132 }: { post: SourcePostDto; category: Category; onCreatorPress?: (creatorId: string) => void; width?: number }) {
+export function SourceVideoCard({ post, category, onCreatorPress, width = 132, hideCreator }: { post: SourcePostDto; category: Category; onCreatorPress?: (creatorId: string) => void; width?: number; /** Creator'ın kendi sayfasında her kartın altında adını yinelemek yerine yalnız tarih. */ hideCreator?: boolean }) {
   const { t, locale } = useT();
   const views = formatCompactCount(post.views, locale);
   const mode = post.media.mode;
@@ -90,7 +90,9 @@ export function SourceVideoCard({ post, category, onCreatorPress, width = 132 }:
           ) : null}
         </View>
       </Pressable>
-      <Pressable
+      {hideCreator ? (
+        <ThemedText variant="caption" tone="secondary" numberOfLines={1}>{date}</ThemedText>
+      ) : <Pressable
         accessibilityRole="button"
         accessibilityLabel={post.creator.displayName}
         onPress={() => onCreatorPress?.(post.creator.id)}
@@ -107,7 +109,7 @@ export function SourceVideoCard({ post, category, onCreatorPress, width = 132 }:
             {date}
           </ThemedText>
         </View>
-      </Pressable>
+      </Pressable>}
       {mode === 'unavailable' ? (
         <ThemedText variant="caption" tone="secondary" numberOfLines={2}>
           {t('media.unavailableReason')}

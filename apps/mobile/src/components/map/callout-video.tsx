@@ -24,6 +24,10 @@ export interface CalloutVideoProps {
   controlsSide?: 'top' | 'none';
   /** false: mount and buffer (reels preload) without playing; only stored files preload. */
   playing?: boolean;
+  /** Creator credit on the picture even without a close button. */
+  showCredit?: boolean;
+  /** Stored-file player only: thin progress line this far above the bottom edge. */
+  progressBottom?: number;
 }
 
 /** No stored file: the cover only. The platform's own player is never shown (owner, 29.10.2026). */

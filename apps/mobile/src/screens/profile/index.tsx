@@ -6,6 +6,7 @@ import { useT } from '@/hooks/use-t';
 import { hapticSelection } from '@/lib/haptics';
 import { versionLabel } from '@/lib/ota';
 import { usePreferences } from '@/features/preferences/store';
+import { useVisitsStore } from '@/features/visits/store';
 import { DemoBanner } from '@/components/demo-badge';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
@@ -14,7 +15,15 @@ import { ThemedText } from '@/components/themed-text';
  * HIG "inset grouped" satır modeli: gruplu beyaz kart, hairline ayırıcı, satır basınca arka plan vurgusu (scale değil).
  * Not: @expo/ui SwiftUI Form/List denendi; bu build'de HostView "FieldInvalidTypeException" ile render etmedi (build-log'a bakınız).
  */
-function Row({ label, value, onPress, sf, material, tint, testID, last }: { label: string; value?: string; onPress?: () => void; sf: string; material: string; tint: string; testID?: string; last?: boolean }) {
+/** Satır sonu işareti ne olacağını söyler: 'push' başka ekrana gider, 'cycle' değeri yerinde değiştirir, 'external' uygulamadan çıkar. */
+type RowKind = 'push' | 'cycle' | 'external';
+const ROW_GLYPH: Record<RowKind, { sf: string; material: string; size: number }> = {
+  push: { sf: 'chevron.right', material: 'chevron-right', size: 14 },
+  cycle: { sf: 'chevron.up.chevron.down', material: 'unfold-more', size: 13 },
+  external: { sf: 'arrow.up.right', material: 'north-east', size: 13 },
+};
+
+function Row({ label, value, onPress, sf, material, tint, testID, last, kind = 'push' }: { label: string; value?: string; onPress?: () => void; sf: string; material: string; tint: string; testID?: string; last?: boolean; kind?: RowKind }) {
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : 'text'}
@@ -36,7 +45,7 @@ function Row({ label, value, onPress, sf, material, tint, testID, last }: { labe
           {value}
         </ThemedText>
       ) : null}
-      {onPress ? <Icon sf="chevron.right" material="chevron-right" size={16} color={colors.textSecondary} /> : null}
+      {onPress ? <Icon sf={ROW_GLYPH[kind].sf} material={ROW_GLYPH[kind].material as never} size={ROW_GLYPH[kind].size} color={colors.textSecondary} weight="semibold" /> : null}
     </Pressable>
   );
 }
@@ -51,6 +60,9 @@ export function ProfileScreen() {
   const router = useRouter();
   const prefs = usePreferences();
   const library = useLibraryStore((s) => s.library);
+  const visits = useVisitsStore((s) => s.visits);
+  const wantCount = Object.values(visits).filter((v) => v.status === 'want').length;
+  const beenCount = Object.values(visits).filter((v) => v.status === 'been').length;
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl * 2 }} testID="profile-scroll">
       <DemoBanner />
@@ -63,27 +75,27 @@ export function ProfileScreen() {
         <Text style={{ fontSize: 26, fontWeight: '700', letterSpacing: -0.5, color: colors.textPrimary, marginTop: spacing.xs }}>{t('profile.guest')}</Text>
         <ThemedText variant="helper" tone="secondary" style={{ textAlign: 'center' }}>{t('profile.guestBody')}</ThemedText>
       </View>
-      {/* Sayaçlar iOS gruplu hücrede, sistem yazısıyla (koyu ekranda beyaz kutular kaldırıldı). */}
+      {/* Sayaçlar kullanıcının kendi izleri (Gideceğim, Gittim, Kaydedilen, Takip); her biri kendi listesine götürür. */}
       <Group>
-        <View style={{ flexDirection: 'row', paddingVertical: spacing.md }}>
+        <View style={{ flexDirection: 'row' }}>
           {[
-            { n: library.saves.length, label: t('tab.saved') },
-            { n: library.collections.length, label: t('saved.collections') },
-            { n: library.plans.length, label: t('saved.plans') },
-            { n: library.follows.length, label: t('tab.following') },
+            { n: wantCount, label: t('reels.want'), go: () => router.push({ pathname: '/visits/[status]', params: { status: 'want' } }), id: 'want' },
+            { n: beenCount, label: t('reels.been'), go: () => router.push({ pathname: '/visits/[status]', params: { status: 'been' } }), id: 'been' },
+            { n: new Set(library.saves.map((x) => x.venueId)).size, label: t('profile.statSaved'), go: () => router.navigate('/(tabs)/saved'), id: 'saved' },
+            { n: library.follows.length, label: t('profile.statFollowing'), go: () => router.navigate('/(tabs)/following'), id: 'following' },
           ].map((x, i) => (
-            <View key={x.label} accessible accessibilityLabel={`${x.label}: ${x.n}`} style={{ flex: 1, alignItems: 'center', gap: 2, borderLeftWidth: i === 0 ? 0 : 1, borderLeftColor: hairline }}>
+            <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${x.label}: ${x.n}`} onPress={x.go} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 2, paddingVertical: spacing.md, borderLeftWidth: i === 0 ? 0 : 1, borderLeftColor: hairline, ...pressFeedback(pressed, 'row') })} testID={`profile-stat-${x.id}`}>
               <Text style={{ fontSize: 22, fontWeight: '700', color: colors.textPrimary, fontVariant: ['tabular-nums'] }}>{x.n}</Text>
-              <Text style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }} numberOfLines={1} adjustsFontSizeToFit>{x.label}</Text>
-            </View>
+              <Text style={{ fontSize: 12, fontWeight: '500', color: colors.textSecondary }} numberOfLines={1} adjustsFontSizeToFit>{x.label}</Text>
+            </Pressable>
           ))}
         </View>
       </Group>
       <Group>
         <Row label={t('profile.tastes')} onPress={() => router.push('/onboarding')} sf="heart.fill" material="favorite" tint="#FF375F" testID="profile-tastes" />
-        <Row label={t('profile.language')} value={locale === 'tr' ? 'Türkçe' : 'English'} onPress={() => { hapticSelection(); prefs.setLocale(locale === 'tr' ? 'en' : 'tr'); }} sf="globe" material="language" tint={categoryColor('food')} testID="profile-language" />
-        <Row label={t('profile.distanceUnit')} value={prefs.distanceUnit} onPress={() => { hapticSelection(); prefs.setDistanceUnit(prefs.distanceUnit === 'km' ? 'mi' : 'km'); }} sf="ruler" material="straighten" tint={categoryColor('sightseeing')} />
-        <Row label={t('profile.locationPermission')} onPress={() => Linking.openSettings()} sf="location.fill" material="my-location" tint={categoryColor('culture')} />
+        <Row label={t('profile.language')} value={locale === 'tr' ? 'Türkçe' : 'English'} onPress={() => { hapticSelection(); prefs.setLocale(locale === 'tr' ? 'en' : 'tr'); }} sf="globe" material="language" tint={categoryColor('food')} kind="cycle" testID="profile-language" />
+        <Row label={t('profile.distanceUnit')} value={prefs.distanceUnit} onPress={() => { hapticSelection(); prefs.setDistanceUnit(prefs.distanceUnit === 'km' ? 'mi' : 'km'); }} sf="ruler" material="straighten" tint={categoryColor('sightseeing')} kind="cycle" />
+        <Row label={t('profile.locationPermission')} onPress={() => Linking.openSettings()} sf="location.fill" material="my-location" tint={categoryColor('culture')} kind="external" />
         <Row label={t('profile.privacy')} onPress={() => router.push('/settings/privacy')} sf="lock.fill" material="lock-outline" tint={categoryColor('nightlife')} testID="profile-privacy" last />
       </Group>
       <Group>

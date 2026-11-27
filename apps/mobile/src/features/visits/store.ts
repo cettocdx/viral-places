@@ -14,6 +14,8 @@ interface VisitsStore {
   hydrated: boolean;
   setVisit: (venueId: string, status: VisitStatus | null) => void;
   setTastes: (tastes: Category[]) => void;
+  /** Gizlilik → "cihazdaki kayıtları sil": izler de silinir (zevkler ve şehir tercih olarak kalır). */
+  clearVisits: () => void;
   finishOnboarding: () => void;
   setHydrated: () => void;
 }
@@ -32,6 +34,7 @@ export const useVisitsStore = create<VisitsStore>()(
         set({ visits: next });
       },
       setTastes: (tastes) => set({ tastes }),
+      clearVisits: () => set({ visits: {} }),
       finishOnboarding: () => set({ onboarded: true }),
       setHydrated: () => set({ hydrated: true }),
     }),

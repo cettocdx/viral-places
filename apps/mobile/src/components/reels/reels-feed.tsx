@@ -10,15 +10,21 @@ import { usePlace } from '@/lib/api/hooks';
 import { sourcePlayback } from '@/lib/source-playback';
 import { appConfig } from '@/lib/config';
 import { useIsSaved } from '@/features/library/store';
-import { useVisit, useVisitsStore } from '@/features/visits/store';
-import { hapticCommit, hapticSelection } from '@/lib/haptics';
+import { useVisitToggle } from '@/features/visits/use-visit-toggle';
+import { useSoundStore } from '@/features/playback/sound';
+import { hapticCommit } from '@/lib/haptics';
 import { directionsUrl } from '@/lib/directions';
 import { track } from '@/lib/telemetry';
-import { cancelWantReminder, scheduleWantReminder } from '@/lib/reminders';
 import { Icon } from '@/components/icon';
 import { GlassSurface } from '@/components/glass-surface';
 import { CalloutVideo } from '@/components/map/callout-video';
+import { PIN_THUMB_PX } from '@/components/map/venue-marker';
+import { thumbUrl } from '@/lib/media-url';
+import { shortNeighborhood } from '@/lib/neighborhood';
 import { StickerText } from '@/components/map/sticker-text';
+
+/** Soft shadow under text that sits on footage. */
+const TEXT_SHADOW = { textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } as const;
 
 /** Bottom chrome the overlays must clear: Apple's floating tab bar is visible on every screen (29.10.2026). */
 const TAB_BAR_CLEARANCE = 66;
@@ -84,20 +90,17 @@ const ReelPage = memo(function ReelPage({ item, active, preload, width, height, 
   const { t, locale } = useT();
   const insets = useSafeAreaInsets();
   const saved = useIsSaved(item.id);
-  const visit = useVisit(item.id);
-  const setVisit = useVisitsStore((st) => st.setVisit);
-  const toggleVisit = (status: 'want' | 'been') => {
-    hapticSelection();
-    const on = visit !== status;
-    track(`feed.${status}`, { on });
-    setVisit(item.id, on ? status : null);
-    if (on && status === 'want') void scheduleWantReminder(item, { title: t('reminder.title', { name: item.name }), body: t('reminder.body') });
-    else void cancelWantReminder(item.id);
-  };
+  const { visit, toggle: toggleVisit } = useVisitToggle(item, 'feed');
+  // While the share sheet is up (and for a moment after), taps do not reach the video: dismissing the sheet with a
+  // tap outside it used to land on the picture and leave the video paused.
+  const [sharing, setSharing] = useState(false);
   const share = () => {
     hapticCommit();
     track('feed.share');
-    void Share.share({ message: `${item.name}${item.neighborhood ? ` · ${item.neighborhood}` : ''}\n${directionsUrl(item.location.lat, item.location.lng)}` }).catch(() => {});
+    setSharing(true);
+    void Share.share({ message: `${item.name}${item.neighborhood ? ` · ${item.neighborhood}` : ''}\n${directionsUrl(item.location.lat, item.location.lng)}` })
+      .catch(() => {})
+      .finally(() => setTimeout(() => setSharing(false), 400));
   };
   // Detail (and its sources) only for the visible page and its neighbours.
   const detail = usePlace(active || preload ? item.id : undefined);
@@ -108,11 +111,13 @@ const ReelPage = memo(function ReelPage({ item, active, preload, width, height, 
   }) ?? null, [detail.data]);
   const views = formatCompactCount(source?.views ?? null, locale);
   const poster = source?.media.thumbnailUrl ?? (item.media.mode !== 'unavailable' ? item.media.thumbnailUrl : null);
+  const lowRes = item.media.mode !== 'unavailable' ? thumbUrl(item.media.thumbnailUrl, PIN_THUMB_PX) : null;
   const bottom = insets.bottom + TAB_BAR_CLEARANCE;
 
   return (
     <View style={{ width, height, backgroundColor: '#000' }} testID={`reel-${item.id}`}>
-      {poster ? <Image source={{ uri: poster }} contentFit="cover" transition={150} style={{ position: 'absolute', inset: 0 }} accessibilityIgnoresInvertColors /> : (
+      {/* The pin-sized cover is already in the image cache (the map prefetches it): it shows at once, blurred, while the full cover loads. */}
+      {poster ? <Image source={{ uri: poster }} placeholder={lowRes ? { uri: lowRes } : null} placeholderContentFit="cover" contentFit="cover" transition={150} style={{ position: 'absolute', inset: 0 }} accessibilityIgnoresInvertColors /> : (
         <View style={{ position: 'absolute', inset: 0, backgroundColor: categoryColor(item.category), alignItems: 'center', justifyContent: 'center' }}>
           <Icon sf={meta.sfSymbol} material={meta.materialIcon as never} size={64} color={mapTheme.paper} />
         </View>
@@ -120,10 +125,13 @@ const ReelPage = memo(function ReelPage({ item, active, preload, width, height, 
       {/* Visible page plays; its neighbours mount the stored file paused so it is buffered (and cached) before the swipe. */}
       {(active || preload) && source ? (
         <View style={{ position: 'absolute', inset: 0 }}>
-          <CalloutVideo key={source.id} post={source} width={width} height={height} radius={0} startMuted={muted} onMutedChange={onMutedChange} controlsTop={insets.top + 64} playing={active} />
+          <CalloutVideo key={source.id} post={source} width={width} height={height} radius={0} startMuted={muted} onMutedChange={onMutedChange} controlsTop={insets.top + 9} playing={active} progressBottom={insets.bottom + 12} />
         </View>
       ) : null}
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%', experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.45) 45%, rgba(0,0,0,0.85) 100%)' }} />
+      {/* Bottom scrim: footage often carries its own burned-in captions right where the venue name sits; the name
+          must win (legibility, 25.11.2026). */}
+      {sharing ? <View style={{ position: 'absolute', inset: 0 }} onStartShouldSetResponder={() => true} /> : null}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '56%', experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.38) 28%, rgba(0,0,0,0.72) 58%, rgba(0,0,0,0.92) 100%)' }} />
       {/* Venue, bottom left: the page's subject is the place, not the clip. */}
       {/* Right rail: keep, plan, mark, share — the loop that brings people back (owner, 29.10.2026). */}
       <View style={{ position: 'absolute', right: 12, bottom: bottom + 18, gap: 16, alignItems: 'center' }}>
@@ -137,10 +145,18 @@ const ReelPage = memo(function ReelPage({ item, active, preload, width, height, 
         <View style={{ alignSelf: 'flex-start', transform: [{ rotate: '-4deg' }] }}>
           <StickerText size={18} outline={3.5}>{t(`pin.${item.category}`)}</StickerText>
         </View>
-        <Text style={{ fontSize: 30, lineHeight: 34, fontWeight: '700', letterSpacing: -0.6, color: mapTheme.paper }} numberOfLines={2}>{item.name}</Text>
-        <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.85)' }} numberOfLines={1}>
-          {[item.neighborhood, source ? `@${source.creator.handle}` : null, views ? t('callout.views', { count: views }) : null].filter(Boolean).join(' · ')}
-        </Text>
+        <Text style={{ fontSize: 30, lineHeight: 34, fontWeight: '700', letterSpacing: -0.6, color: mapTheme.paper, ...TEXT_SHADOW }} numberOfLines={2}>{item.name}</Text>
+        {/* The view count is the proof; a long neighbourhood or handle shrinks, the count never truncates. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ flexShrink: 1, fontSize: 14, fontWeight: '500', color: 'rgba(255,255,255,0.9)', ...TEXT_SHADOW }} numberOfLines={1}>
+            {[shortNeighborhood(item.neighborhood), source ? `@${source.creator.handle}` : null].filter(Boolean).join(' · ')}
+          </Text>
+          {views ? (
+            <Text style={{ fontSize: 14, fontWeight: '500', color: 'rgba(255,255,255,0.9)', ...TEXT_SHADOW }} numberOfLines={1}>
+              {`${item.neighborhood || source ? ' · ' : ''}${t('callout.views', { count: views })}`}
+            </Text>
+          ) : null}
+        </View>
       </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('callout.openA11y', { name: item.name })} onPress={() => onOpen(item.id)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 18, borderRadius: 21, backgroundColor: mapTheme.paper, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
@@ -176,7 +192,8 @@ export function ReelsFeed({ items, title, onClose, onOpen, onSave, initialIndex 
   const [activeIndex, setActiveIndex] = useState(startIndex);
   const indexRef = useRef(onIndexChange);
   indexRef.current = onIndexChange;
-  const [muted, setMuted] = useState(true);
+  const muted = useSoundStore((st) => st.muted);
+  const setMuted = useSoundStore((st) => st.setMuted);
   const viewability = useRef({ itemVisiblePercentThreshold: 70 }).current;
   const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const first = viewableItems.find((v) => v.isViewable);
@@ -223,7 +240,8 @@ export function ReelsFeed({ items, title, onClose, onOpen, onSave, initialIndex 
           <Text style={{ flexShrink: 1, fontSize: 15, fontWeight: '700', color: mapTheme.paper, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 }} numberOfLines={1}>{title}</Text>
           {onCityPress ? <Icon sf="chevron.down" material="expand-more" size={12} color={mapTheme.paper} /> : null}
         </Pressable>
-        <Text style={{ fontSize: 13, fontWeight: '700', color: 'rgba(255,255,255,0.8)', fontVariant: ['tabular-nums'] }}>{items.length ? `${activeIndex + 1}/${items.length}` : ''}</Text>
+        {/* Right end of the bar belongs to the player's sound button (drawn by the video itself). */}
+        <View pointerEvents="none" style={{ width: 38 }} />
       </View>
     </View>
   );

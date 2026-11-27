@@ -602,3 +602,51 @@ Doğrulama: typecheck PASS, mobil 40 test PASS. Cihaz: iPhone 17 Pro Max'e Relea
 - Kök neden: proje "Fluid compute" modunda; fonksiyon bölgesini `resourceConfig.functionDefaultRegions` belirliyor ve panelde kaydedilen ayar bu alana geçmemişti (`vercel.json` regions ve `preferredRegion` da ezilmişti). Ürün sahibi onayıyla `vercel api PATCH /v9/projects/viral-places-api {"resourceConfig":{"functionDefaultRegions":["fra1"]}}` → bölge fra1, ardından deploy.
 - Ara sorun: panelde derleme makinesi "Enhanced"e çekilmişti, derlemeler kurulumdan sonra takılıyordu; ürün sahibi Standard'a aldı, takılan 3 deploy silindi.
 - Ölçüm (önbelleksiz, `x-vercel-id: cdg1::fra1`): mekan 1,1–1,7 sn → 0,43–0,48 sn; şehir listesi 0,9–2,5 sn → 0,48–0,79 sn; şehrin tüm haritası 2–2,7 sn → 0,53–0,80 sn.
+
+## 2026-11-25 — Ana döngü kalite turu: video, ses, okunurluk, "Gideceğim/Gittim" listeleri (VP-UI-035)
+
+Ürün sahibi: "uygulamayı en üst seviyeye çıkarmak istiyorum" → "sen karar ver". Karar: tahmin yerine simülatörde ekran ekran denetim, sonra en çok göze batan kusurlar. Okunan skill'ler: `.agents/skills/vp-product-governor`, `vp-design-fidelity`, `vp-mobile-acceptance`. Dal: `polish/core-loop-quality` (commit yok).
+
+Denetimde doğrulanan kusurlar ve düzeltmeler:
+- **Video duraklamış kalıyordu.** Sistem uyarısı (bildirim izni), uygulamadan çıkıp dönme ya da mekan sayfasına gidip gelme videoyu kalıcı duraklatıyor, kullanıcı dokunmak zorunda kalıyordu. `file-video.tsx`: kullanıcının kendi duraklatması ile geçici bekletme (ekran odağı, uygulama durumu) ayrıldı; dönüşte kendiliğinden devam eder. Başka videoya geçince elle duraklatma sıfırlanır.
+- **Ses tercihi sonraki videoya taşınmıyordu.** Önceden yüklenen komşu sayfa sessiz kuruluyor, ses açılınca haberi olmuyordu. Oynatıcı artık dışarıdan gelen tercihi izler; tercih oturum boyunca tek yerde (`features/playback/sound.ts`) durur ve mekan sayfasındaki video da ona uyar.
+- **Duraklatılmış videoda iOS "metni tara" düğmesi** çıkıyordu → `allowsVideoFrameAnalysis={false}`.
+- **Paylaş sayfasını dışına dokunarak kapatmak videoyu duraklatıyordu** → sayfa açıkken dokunuşlar videoya ulaşmaz.
+- **Akışta yazılar okunmuyordu** (videonun gömülü altyazısı mekan adıyla çakışıyor): alt karartma güçlendirildi, ad ve satıra gölge. İzlenme sayısı artık kesilmez; "… Mahallesi" eki akışta gösterilmez.
+- **"Gideceğim/Gittim" izlerinin evi yoktu** (yalnız akıştaki düğmede görünüyordu). Kaydedilenler'de iki hazır liste kartı (rozetli), yeni ekran `screens/visits-list` (`/visits/[status]`), mekan sayfasında aynı iki düğme; ortak davranış `features/visits/use-visit-toggle.ts`.
+- **Boş ekranlar:** Kaydedilenler'de koleksiyon/plan yokken ekran bomboştu → boş durum metinleri. Onboarding'de pasif "Devam" düğmesi yarı saydamdı, altındaki liste içinden görünüyordu → opak pasif stil.
+
+Değişen dosyalar: `apps/mobile/src/components/map/file-video.tsx`, `components/reels/reels-feed.tsx`, `components/cover-card.tsx`, `screens/place-detail`, `screens/saved`, `screens/onboarding`, `screens/visits-list` (yeni), `app/visits/[status].tsx` (yeni), `app/_layout.tsx`, `features/playback/sound.ts` (yeni), `features/visits/use-visit-toggle.ts` (yeni), `i18n/tr.ts`, `i18n/en.ts`.
+
+Doğrulama: mobil `tsc --noEmit` PASS, 43 test PASS. iPhone 17 Pro simülatörü (iOS 26.5, Xcode 26.6 Debug build, canlı API): onboarding → akış; ses aç → sonraki video sesli; mekan sayfası sesli açıldı; geri dönüşte video oynuyor; paylaş sayfası kapanınca video oynuyor; Gideceğim → Kaydedilenler'de kart → liste → mekan → Gittim → liste boş durumu; Planlar boş durumu. Kanıt: `docs/qa/screenshots/2026-11-25-feed-legibility.png`. NOT_RUN: fiziksel cihaz, Android, VoiceOver/büyük yazı, Maestro. Ses yalnız simge durumu üzerinden doğrulandı (kulakla değil).
+
+Ortam notu: bu makinede `pnpm` ve Node 22 artık kurulu değil (Node 26 var); komutlar `node_modules/.bin` üzerinden çalıştırıldı, simülatör derlemesi `xcodebuild` ile.
+
+Denetimde görülüp bu turda dokunulmayanlar (veri hattı / ürün kararı): kategori yanlışları (kızarmış tavukçu "Kahve" etiketli), semt adı hataları (Karaköy mekanı "İnönü"), tek kaynaklı mekanda aynı videonun hem üstte hem "videolar" bölümünde görünmesi, mekan sayfasında üst üste beş yuvarlak düğme, onboarding 2. adımdan şehre geri dönüş yok.
+
+## 2026-11-25 — Tüm ekranlarda cila turu (VP-UI-036)
+
+Ürün sahibi: "bütün sayfaları cilala, çok daha mükemmel UI/UX ve genel deneyim." Okunan skill'ler: `.claude/skills/appllama-app-design-skill` (Appllama MCP yetkisiz → referans taraması NOT_RUN; proje kuralları + HIG ile ilerlendi), `vp-design-fidelity`, `vp-mobile-acceptance`. Dal: `polish/core-loop-quality` (commit yok). Her ekran simülatörde önce denetlendi, sonra değiştirildi, sonra yeniden bakıldı.
+
+- **Akış:** "1/93" sayacı kaldırıldı (bitecek liste hissi veriyordu); ses düğmesi üst çubuğa alındı; sekme çubuğunun üstünde ince oynatma ilerleme çizgisi; kapak yüklenirken önbellekteki küçük kare bulanık yer tutucu (ilk açılışta siyah ekran yerine).
+- **Mekan sayfası:** üstteki "videoyu kapat" (X) düğmesi kalktı (geri düğmesinin altında ikinci bir çıkış gibi duruyordu), creator atfı videonun üstünde kaldı. Tek kaynak üstte oynarken aynı video aşağıda bir daha listelenmiyor; "1 creator paylaştı" + "Kaynaklar · 1" yerine tek hap: `@creator · izlenme`. Alt başlıkta kategori. İskelet gerçek üst alan yüksekliğinde (yüklenince zıplama yok). Özet tarihi dile göre. Paylaşım metnine yol tarifi bağlantısı.
+- **Onboarding:** seçili şehir yalnız çerçeveyle değil işaret ve zemin tonuyla; 2. adımdan şehre geri dönüş; Profil'den açıldığında kapatılabilir, "Tamam" ile geldiği yere döner (önceden tuzaktı: çıkış yoktu ve bitince ana ekrana atıyordu).
+- **Creator profili:** ad üç kez yazıyordu (üst çubuk, başlık, @ad) → tek; takipçi ve mekan sayısı tek satır; biyografi tam genişlikte; video kartlarının altında creator adı yinelenmiyor; "…'nın paylaştığı yerler" + "Paylaştığı yerler" çift başlığı ve yanıltıcı "Tüm Haritayı Gör" bağlantısı kalktı; harita denize bakıyordu → en kalabalık mekan bölgesine ortalanır; mekanlar koleksiyonlardaki aynı fotoğraf kartıyla; iskelet gerçek düzenin şeklinde.
+- **Takip Ettiklerin:** öneri varken büyük boş durum içeriği aşağı itmiyor; öneri kartı yeniden çizildi (tam kullanıcı adı, mekan adları, altında dört sütunluk kare şeridi); öneriler ilk takipten sonra da kalıyor (takip edilenler çıkarılarak).
+- **Profil:** sayaçlar kullanıcının izleri (Gideceğim, Gittim, Kaydedilen, Takip) ve dokununca listesine gidiyor; satır sonu işareti davranışı söylüyor (ok: ekran, ↕: yerinde değişir, ↗: Ayarlar'a çıkar).
+- **Harita pin kartı:** kategori iki kez yazıyordu → alt satırda yalnız video sayısı.
+- **Kartlar:** mekan ve kapak kartlarında ad, videonun gömülü yazısıyla çakışmasın diye alt karartma güçlendirildi.
+
+Doğrulama: mobil `tsc --noEmit` PASS, 43 test PASS; iPhone 17 Pro simülatörü (iOS 26.5, canlı API) üzerinde akış, mekan, creator, takip, profil, onboarding (ilk açılış + Profil'den düzenleme), kaydedilenler, listeler, şehir seçici, arama ve pin kartı ekranları tek tek görüldü. Kanıt: `docs/qa/screenshots/2026-11-25-feed-polish.png`. NOT_RUN: hareket kaydı (kare kare inceleme), büyük yazı/VoiceOver, fiziksel cihaz, Android, plan detayı ve gizlilik ekranlarının görsel denetimi (kodları okundu, değiştirilmedi).
+
+## 2026-11-25 — Kalan ekranlar: sayfalar, plan, gizlilik (VP-UI-037)
+
+Ürün sahibi: "kalan ekranlar." Dal: `polish/core-loop-quality` (commit yok). Okunan skill'ler: `vp-design-fidelity`, `vp-mobile-acceptance`, `.claude/skills/appllama-app-design-skill`.
+
+- **Gizlilik ve veri — hata:** büyük başlık koyu zeminde koyu yazıyla görünmüyordu (başlık renkleri bu ekranda unutulmuş). Detay ekranlarının gezinme çubuğu tek yere alındı (`lib/detail-header.ts`; plan, koleksiyon, liste, gizlilik). Tek paragraf yerine üç somut satır (konum, cihazda saklama, anonim ölçüm); silme eylemi iOS Ayarlar kalıbında kırmızı yazılı hücre + dipnot.
+- **Gizlilik — hata:** "Cihazdaki kayıtları sil" Gideceğim/Gittim işaretlerini silmiyordu → artık onları ve bekleyen hatırlatmaları da siler (`clearVisits`); onay metni buna göre güncellendi, bitince uyarı kutusu yerine yerinde dipnot.
+- **Gün planına ekle:** ham ISO tarih ve saat dilimi yazısı kalktı; yedi günlük gün seçimi (Bugün, Yarın, …) — önceden plan yalnız bugüne açılabiliyordu. "Plana eklendi" uyarı kutusu kalktı (dokunsal onay + sayfa kapanır); yasal not altta. Adsız plan artık "şehir · gün" adını alır ("Bugün" ertesi gün yanlış oluyordu).
+- **Plan detayı / plan kartları:** tarih okunur biçimde ("25 Kasım Çarşamba"), saat dilimi yalnız cihazınkinden farklıysa; eski planların adındaki ISO tarih gösterimde çevrilir; "… Mahallesi" eki kısaltılır (`lib/neighborhood.ts`, kartlarda da).
+- **Koleksiyona kaydet / şehir seçici:** seçili satır zemin tonuyla da belli; koleksiyon satırında mekan sayısı.
+
+Doğrulama: mobil `tsc --noEmit` PASS, 43 test PASS; simülatörde gizlilik (önce/sonra), plana ekle (mevcut plan + yeni plan), plan detayı, Planlar sekmesi, koleksiyona kaydet görüldü. Kanıt: `docs/qa/screenshots/2026-11-25-plans.png`. NOT_RUN: silme eyleminin kendisi ve yeni adlandırmayla plan oluşturma (simülatördeki test verisi korunarak bırakıldı), büyük yazı/VoiceOver, fiziksel cihaz, Android.

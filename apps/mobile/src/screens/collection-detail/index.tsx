@@ -2,6 +2,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 import { useMemo } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { colors, hairline, mapTheme, radius, spacing } from '@/theme';
+import { detailHeader } from '@/lib/detail-header';
 import { useT } from '@/hooks/use-t';
 import { usePlacesByIds } from '@/lib/api/hooks';
 import { useLibraryStore } from '@/features/library/store';
@@ -25,7 +26,7 @@ export function CollectionDetailScreen({ id }: { id: string }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack.Screen options={{ headerShown: true, title: collection?.title ?? '', headerTransparent: true, headerBlurEffect: 'none', headerLargeTitleEnabled: true, headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false, headerLargeTitleShadowVisible: false, headerLargeStyle: { backgroundColor: 'transparent' }, headerTitleStyle: { color: colors.textPrimary }, headerLargeTitleStyle: { color: colors.textPrimary }, headerTintColor: colors.textPrimary }} />
+      <Stack.Screen options={detailHeader(collection?.title ?? '')} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl * 2 }}>
         {saves.length > 0 ? (
           <View style={{ flexDirection: 'row' }}>

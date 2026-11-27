@@ -8,11 +8,13 @@ import { Icon } from './icon';
  * Gece baskısı kapak kartı (ADR-021): beyaz çerçeve, kaynak fotoğrafı, alt degradede başlık. Kapak, koleksiyonun/planın
  * ilk mekanının gösterim hakkı olan kaynak görselidir; yoksa ikonlu koyu zemin (hayali fotoğraf yok).
  */
-export function CoverCard({ venueId, title, subtitle, icon, width, onPress, onLongPress, accessibilityLabel, testID }: {
+export function CoverCard({ venueId, title, subtitle, icon, badgeColor, width, onPress, onLongPress, accessibilityLabel, testID }: {
   venueId: string | null;
   title: string;
   subtitle: string;
   icon: { sf: string; material: string };
+  /** Hazır listeler (Gideceğim / Gittim): köşede akıştaki düğmenin rengiyle küçük rozet; koleksiyonlardan ayırır. */
+  badgeColor?: string;
   width: number;
   onPress: () => void;
   onLongPress?: () => void;
@@ -27,7 +29,12 @@ export function CoverCard({ venueId, title, subtitle, icon, width, onPress, onLo
         <View style={{ flex: 1, borderRadius: 20, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: mapTheme.land, alignItems: 'center', justifyContent: 'center' }}>
           <Icon sf={icon.sf} material={icon.material as never} size={34} color={mapTheme.textMuted} />
           {cover ? <Image source={{ uri: cover }} contentFit="cover" transition={200} style={{ position: 'absolute', inset: 0 }} accessibilityIgnoresInvertColors /> : null}
-          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '60%', experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.35) 40%, rgba(0,0,0,0.8) 100%)' }} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '60%', experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.55) 42%, rgba(0,0,0,0.92) 100%)' }} />
+          {badgeColor ? (
+            <View pointerEvents="none" style={{ position: 'absolute', left: 10, top: 10, width: 30, height: 30, borderRadius: 15, backgroundColor: badgeColor, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0,0,0,0.35)' }}>
+              <Icon sf={icon.sf} material={icon.material as never} size={14} color={mapTheme.ink} />
+            </View>
+          ) : null}
           <View pointerEvents="none" style={{ position: 'absolute', left: 12, right: 12, bottom: 12 }}>
             <Text style={{ fontSize: 17, lineHeight: 21, fontWeight: '700', letterSpacing: -0.3, color: mapTheme.paper }} numberOfLines={2}>{title}</Text>
             <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }} numberOfLines={1}>{subtitle}</Text>

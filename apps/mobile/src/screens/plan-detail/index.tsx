@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CATEGORY_META, PlanRevisionConflict, planSpansMultipleCountries } from '@viral-places/domain';
 import { demoCountryForVenue } from '@viral-places/test-fixtures';
 import { categoryColor, categoryTint, colors, hairline, mapTheme, radius, spacing } from '@/theme';
+import { detailHeader } from '@/lib/detail-header';
 import { useT } from '@/hooks/use-t';
 import { usePlacesByIds } from '@/lib/api/hooks';
 import { useLibraryStore } from '@/features/library/store';
@@ -14,12 +15,16 @@ import { EmptyState } from '@/components/state-views';
 import { ThemedText } from '@/components/themed-text';
 import { directionsUrl } from '@/screens/place-detail';
 import { STICKER_FONT } from '@/components/map/sticker-text';
+import { displayPlanTitle, formatPlanDate } from '@/screens/sheets/local-date';
+import { shortNeighborhood } from '@/lib/neighborhood';
 
 /** Gün planı (§7.5, §21.3): sıra düzenleme revision kontrollü; rota optimizasyonu iddiası yok. */
 export function PlanDetailScreen({ id }: { id: string }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Saat dilimi yalnız cihazınkinden farklıysa gösterilir (başka şehirdeki plan); aksi halde teknik gürültü.
+  const deviceTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const plan = useLibraryStore((s) => s.library.plans.find((p) => p.id === id));
   const reorderPlan = useLibraryStore((s) => s.reorderPlan);
   const removeFromPlan = useLibraryStore((s) => s.removeFromPlan);
@@ -45,13 +50,13 @@ export function PlanDetailScreen({ id }: { id: string }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack.Screen options={{ headerShown: true, title: plan?.title ?? '', headerTransparent: true, headerBlurEffect: 'none', headerLargeTitleEnabled: true, headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false, headerLargeTitleShadowVisible: false, headerLargeStyle: { backgroundColor: 'transparent' }, headerTitleStyle: { color: colors.textPrimary }, headerLargeTitleStyle: { color: colors.textPrimary }, headerTintColor: colors.textPrimary }} />
+      <Stack.Screen options={detailHeader(plan ? displayPlanTitle(plan.title, locale) : '')} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + spacing.xxxl * 2 }} testID="plan-scroll">
         <DemoBadge compact />
         {plan ? (
           // Gece baskısı (ADR-021): tarih ve durak sayısı sticker etiketleri.
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            {[{ sf: 'calendar', material: 'event', text: plan.dateLocal }, { sf: 'mappin.and.ellipse', material: 'place', text: t('plans.stops', { count: plan.items.length }) }, { sf: 'clock', material: 'schedule', text: plan.timezone }].map((x) => (
+            {[{ sf: 'calendar', material: 'event', text: formatPlanDate(plan.dateLocal, locale) }, { sf: 'mappin.and.ellipse', material: 'place', text: t('plans.stops', { count: plan.items.length }) }, ...(plan.timezone !== deviceTimezone ? [{ sf: 'clock', material: 'schedule', text: plan.timezone.split('/').pop()!.replace(/_/g, ' ') }] : [])].map((x) => (
               <View key={x.sf} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: mapTheme.paper }}>
                 <Icon sf={x.sf} material={x.material as never} size={12} color={mapTheme.ink} />
                 <Text style={{ fontSize: 13, fontWeight: '700', color: mapTheme.ink }}>{x.text}</Text>
@@ -96,24 +101,24 @@ export function PlanDetailScreen({ id }: { id: string }) {
                             {/* Yükleme sırasında "bulunamadı" flaşlamaz (HIG "Loading"): ad gelene kadar boş kalır. */}
                             {p?.name ?? (places.isLoading ? '' : t('place.notFound'))}
                           </Text>
-                          <Text style={{ fontSize: 13, color: mapTheme.callout.muted }} numberOfLines={1}>{p ? `${t(`pin.${p.category}`)}${p.neighborhood ? ` · ${p.neighborhood}` : ''}` : ''}</Text>
+                          <Text style={{ fontSize: 13, color: mapTheme.callout.muted }} numberOfLines={1}>{p ? `${t(`pin.${p.category}`)}${p.neighborhood ? ` · ${shortNeighborhood(p.neighborhood)}` : ''}` : ''}</Text>
                         </View>
                       </View>
                     </Pressable>
                     <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
-                      <Pressable accessibilityRole="button" accessibilityLabel={t('plans.moveUp')} disabled={index === 0} onPress={() => move(index, -1)} hitSlop={4} style={{ ...glassBtn, opacity: index === 0 ? 0.35 : 1 }} testID={`plan-up-${index}`}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={t('plans.moveUp')} disabled={index === 0} onPress={() => move(index, -1)} hitSlop={6} style={{ ...glassBtn, opacity: index === 0 ? 0.35 : 1 }} testID={`plan-up-${index}`}>
                         <Icon sf="arrow.up" material="arrow-upward" size={14} color={colors.textPrimary} />
                       </Pressable>
-                      <Pressable accessibilityRole="button" accessibilityLabel={t('plans.moveDown')} disabled={last} onPress={() => move(index, 1)} hitSlop={4} style={{ ...glassBtn, opacity: last ? 0.35 : 1 }} testID={`plan-down-${index}`}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={t('plans.moveDown')} disabled={last} onPress={() => move(index, 1)} hitSlop={6} style={{ ...glassBtn, opacity: last ? 0.35 : 1 }} testID={`plan-down-${index}`}>
                         <Icon sf="arrow.down" material="arrow-downward" size={14} color={colors.textPrimary} />
                       </Pressable>
                       {p ? (
-                        <Pressable accessibilityRole="link" accessibilityLabel={t('place.directions')} onPress={() => Linking.openURL(directionsUrl(p.location.lat, p.location.lng))} hitSlop={4} style={glassBtn}>
+                        <Pressable accessibilityRole="link" accessibilityLabel={t('place.directions')} onPress={() => Linking.openURL(directionsUrl(p.location.lat, p.location.lng))} hitSlop={6} style={glassBtn}>
                           <Icon sf="location.north.fill" material="navigation" size={14} color={mapTheme.accent} />
                         </Pressable>
                       ) : null}
                       <View style={{ flex: 1 }} />
-                      <Pressable accessibilityRole="button" accessibilityLabel={t('plans.remove')} onPress={() => removeFromPlan(plan.id, item.id)} hitSlop={4} style={glassBtn}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={t('plans.remove')} onPress={() => removeFromPlan(plan.id, item.id)} hitSlop={6} style={glassBtn}>
                         <Icon sf="xmark" material="close" size={13} color={colors.textSecondary} />
                       </Pressable>
                     </View>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, View } from 'react-native';
+import { ScrollView, Share, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CATEGORY_META, formatCompactCount, type Category } from '@viral-places/domain';
@@ -20,6 +20,7 @@ import { SourceVideoCard } from '@/components/source-video-card';
 import { ErrorState, SkeletonBlock } from '@/components/state-views';
 import { ThemedText } from '@/components/themed-text';
 import { VenueMap } from '@/components/map/venue-map';
+import { PlacePhotoCard } from '@/components/place-photo-card';
 
 /** Creator profili (§7.4): kimlik → videolar → mini harita → chip'ler → "paylaştığı yerler". */
 export function CreatorProfileScreen({ id }: { id: string }) {
@@ -32,17 +33,23 @@ export function CreatorProfileScreen({ id }: { id: string }) {
   const unfollow = useLibraryStore((s) => s.unfollow);
   const [category, setCategory] = useState<Category | null>(null);
   const [selectedPlace, setSelectedPlace] = useState<string | null>(null);
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = Math.floor((screenWidth - spacing.lg * 2 - spacing.md) / 2);
 
   const places = useMemo(() => (creator.data?.places ?? []).filter((p) => !category || p.category === category), [creator.data, category]);
   /** Harita mekanların tümünü çerçeveler: tek mekanda ortalar, birden fazlasında yayılıma göre yakınlaşma seçer. */
   const mapCamera = useMemo(() => {
     if (places.length === 0) return { center: { lat: 41.03, lng: 28.98 }, zoom: 11 };
-    const lats = places.map((p) => p.location.lat);
-    const lngs = places.map((p) => p.location.lng);
-    const center = { lat: (Math.min(...lats) + Math.max(...lats)) / 2, lng: (Math.min(...lngs) + Math.max(...lngs)) / 2 };
-    const span = Math.max(Math.max(...lats) - Math.min(...lats), (Math.max(...lngs) - Math.min(...lngs)) * 0.75);
-    const zoom = span < 0.005 ? 15 : span < 0.02 ? 13.5 : span < 0.06 ? 12 : span < 0.15 ? 11 : 10;
-    return { center, zoom };
+    // Harita sabit ölçekte açılır (~5 km): tüm mekanların ortası çoğu zaman denize ya da boşluğa düşüyordu.
+    // En kalabalık bölge seçilir: ~2,5 km içinde en çok komşusu olan mekanın çevresindekilerin ortası.
+    const near = (a: typeof places[number], b: typeof places[number]) => Math.abs(a.location.lat - b.location.lat) < 0.022 && Math.abs(a.location.lng - b.location.lng) < 0.03;
+    let best = [places[0]!];
+    for (const p of places) {
+      const group = places.filter((q) => near(p, q));
+      if (group.length > best.length) best = group;
+    }
+    const center = { lat: best.reduce((n, p) => n + p.location.lat, 0) / best.length, lng: best.reduce((n, p) => n + p.location.lng, 0) / best.length };
+    return { center, zoom: 12 };
   }, [places]);
 
   const topBar = (
@@ -50,9 +57,6 @@ export function CreatorProfileScreen({ id }: { id: string }) {
       <IconButton accessibilityLabel={t('place.back')} onPress={() => router.back()} testID="creator-back">
         <Icon sf="chevron.left" material="arrow-back" size={20} color={colors.textPrimary} />
       </IconButton>
-      <ThemedText variant="headline" numberOfLines={1} style={{ flex: 1, textAlign: 'center', paddingHorizontal: spacing.md }}>
-        {creator.data?.displayName ?? ''}
-      </ThemedText>
       <IconButton accessibilityLabel={t('place.share')} onPress={() => creator.data && Share.share({ message: `${creator.data.displayName} · Elsewhere` })}>
         <Icon sf="square.and.arrow.up" material="ios-share" size={20} color={colors.textPrimary} />
       </IconButton>
@@ -63,9 +67,21 @@ export function CreatorProfileScreen({ id }: { id: string }) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         {topBar}
-        <View style={{ padding: spacing.lg, gap: spacing.md }}>
-          <SkeletonBlock height={96} width="60%" rounded={48} />
-          <SkeletonBlock height={200} />
+        {/* İskelet gerçek düzenin şeklinde: avatar + iki satır, takip düğmesi, video şeridi. */}
+        <View style={{ padding: spacing.lg, gap: spacing.xl }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
+            <SkeletonBlock height={76} width={76} rounded={38} />
+            <View style={{ flex: 1, gap: spacing.sm }}>
+              <SkeletonBlock height={24} width="70%" />
+              <SkeletonBlock height={14} width="45%" />
+            </View>
+          </View>
+          <SkeletonBlock height={44} />
+          <View style={{ flexDirection: 'row', gap: spacing.md }}>
+            <SkeletonBlock height={162} width={120} />
+            <SkeletonBlock height={162} width={120} />
+            <SkeletonBlock height={162} width={120} />
+          </View>
         </View>
       </View>
     );
@@ -86,25 +102,23 @@ export function CreatorProfileScreen({ id }: { id: string }) {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {topBar}
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.xl, paddingBottom: insets.bottom + spacing.xxxl }} testID="creator-scroll">
-        <View style={{ flexDirection: 'row', gap: spacing.lg, alignItems: 'flex-start' }}>
-          <CreatorAvatar name={c.displayName} url={c.avatarUrl} size={88} />
-          <View style={{ flex: 1, gap: spacing.sm }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-              <ThemedText variant="screenTitle" style={{ flexShrink: 1 }} numberOfLines={2}>
-                {c.displayName}
+        <View style={{ gap: spacing.md }}>
+          <View style={{ flexDirection: 'row', gap: spacing.lg, alignItems: 'center' }}>
+            <CreatorAvatar name={c.displayName} url={c.avatarUrl} size={76} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <ThemedText variant="screenTitle" style={{ flexShrink: 1 }} numberOfLines={2}>
+                  {c.displayName}
+                </ThemedText>
+                <DemoBadge compact />
+              </View>
+              {/* Ad ile kullanıcı adı aynıysa ikinci kez yazılmaz; sayılar tek satırda. */}
+              <ThemedText variant="helper" tone="secondary" numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
+                {[c.displayName.toLowerCase() === c.handle.toLowerCase() ? null : `@${c.handle}`, followers ? t('creator.followersObserved', { count: followers }) : null, t('saved.placesCount', { count: c.places.length })].filter(Boolean).join(' · ')}
               </ThemedText>
-              <DemoBadge compact />
             </View>
-            <ThemedText variant="helper" tone="secondary">
-              @{c.handle}
-            </ThemedText>
-            {c.bio ? <ThemedText tone="secondary">{c.bio.text}</ThemedText> : null}
-            {followers && c.platformFollowers ? (
-              <ThemedText variant="caption" tone="secondary">
-                {t('creator.followersObserved', { count: followers, date: new Date(c.platformFollowers.observedAt).toLocaleDateString(locale === 'tr' ? 'tr-TR' : 'en-GB') })}
-              </ThemedText>
-            ) : null}
           </View>
+          {c.bio ? <ThemedText tone="secondary" numberOfLines={4}>{c.bio.text.replace(/\n{2,}/g, '\n').trim()}</ThemedText> : null}
         </View>
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <Button
@@ -129,25 +143,20 @@ export function CreatorProfileScreen({ id }: { id: string }) {
           ) : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md }}>
               {c.posts.map((p) => (
-                <SourceVideoCard key={p.id} post={p} category={c.categories[0] ?? 'food'} width={120} />
+                <SourceVideoCard key={p.id} post={p} category={c.categories[0] ?? 'food'} width={120} hideCreator />
               ))}
             </ScrollView>
           )}
         </View>
 
         <View style={{ gap: spacing.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <ThemedText variant="sectionTitle" style={{ flex: 1 }} numberOfLines={2}>
-              {t('creator.world', { name: c.displayName })}
-            </ThemedText>
-            <Pressable accessibilityRole="link" accessibilityLabel={t('creator.allMap')} onPress={() => router.navigate('/(tabs)')} hitSlop={8}>
-              <ThemedText variant="helperStrong" style={{ color: colors.primaryAction }}>
-                {t('creator.allMap')} ›
-              </ThemedText>
-            </Pressable>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm }}>
+            <ThemedText variant="sectionTitle">{t('creator.places')}</ThemedText>
+            <ThemedText variant="helper" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>{places.length}</ThemedText>
           </View>
-          <View style={{ height: 260, borderRadius: radius.cardLarge, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1, borderColor: hairline }}>
+          <View style={{ height: 240, borderRadius: radius.cardLarge, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1, borderColor: hairline }}>
             <VenueMap
+              key={category ?? 'all'}
               items={places}
               selectedId={selectedPlace}
               onSelect={setSelectedPlace}
@@ -157,55 +166,33 @@ export function CreatorProfileScreen({ id }: { id: string }) {
               userLocation={null}
             />
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
-            <FilterChip
-              label={t('creator.allCategories')}
-              selected={category === null}
-              onPress={() => setCategory(null)}
-              fill={category === null ? colors.primaryAction : colors.surface}
-              borderColor={category === null ? colors.primaryAction : hairline}
-              textColor={category === null ? colors.background : colors.textPrimary}
-            />
-            {c.categories.map((cat) => (
-              <CategoryChip key={cat} category={cat} selected={category === cat} onPress={(x) => setCategory(category === x ? null : x)} />
-            ))}
-          </ScrollView>
-        </View>
-
-        <View style={{ gap: spacing.md }}>
-          <ThemedText variant="sectionTitle">{t('creator.places')}</ThemedText>
+          {c.categories.length > 1 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }} style={{ marginHorizontal: -spacing.lg }} contentInset={{ left: spacing.lg, right: spacing.lg }} contentOffset={{ x: -spacing.lg, y: 0 }}>
+              <FilterChip
+                label={t('creator.allCategories')}
+                selected={category === null}
+                onPress={() => setCategory(null)}
+                fill={category === null ? colors.primaryAction : colors.surface}
+                borderColor={category === null ? colors.primaryAction : hairline}
+                textColor={category === null ? colors.background : colors.textPrimary}
+              />
+              {c.categories.map((cat) => (
+                <CategoryChip key={cat} category={cat} selected={category === cat} onPress={(x) => setCategory(category === x ? null : x)} />
+              ))}
+            </ScrollView>
+          ) : null}
+          {/* Koleksiyonlardaki aynı fotoğraf kartı: uygulama boyunca mekan tek biçimde görünür. */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
-            {places.map((p) => {
-              const meta = CATEGORY_META[p.category];
-              return (
-                <Pressable
-                  key={p.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={p.name}
-                  onPress={() => router.push({ pathname: '/places/[id]', params: { id: p.id } })}
-                  style={({ pressed }) => ({ width: '47%', borderRadius: radius.cardSmall, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1, borderColor: hairline, backgroundColor: pressed ? pressedTint() : colors.surface })}
-                  testID={`creator-place-${p.id}`}
-                >
-                  {/* Kapak: mekanın viral videosunun karesi; yoksa marka alanı — ikon/boş kutu yok, skor rozeti yok (ürün sahibi, 21.09.2026). */}
-                  <View style={{ height: 120 }}>
-                    {p.media.thumbnailUrl && p.media.mode !== 'unavailable' ? (
-                      <Image source={{ uri: p.media.thumbnailUrl }} contentFit="cover" transition={durations.fast} style={{ width: '100%', height: '100%', backgroundColor: categoryTint(p.category, 0.16) }} accessibilityIgnoresInvertColors />
-                    ) : (
-                      <BrandCanvas height={120} size={18} />
-                    )}
-                    <VenueLogo url={p.logoUrl} size={26} style={{ position: 'absolute', right: spacing.sm, bottom: spacing.sm }} />
-                  </View>
-                  <View style={{ padding: spacing.md, gap: 2 }}>
-                    <ThemedText variant="bodyStrong" numberOfLines={2}>
-                      {p.name}
-                    </ThemedText>
-                    <ThemedText variant="helper" tone="secondary" numberOfLines={1}>
-                      {[t(meta.labelKey), p.neighborhood].filter(Boolean).join(' · ')}
-                    </ThemedText>
-                  </View>
-                </Pressable>
-              );
-            })}
+            {places.map((p) => (
+              <PlacePhotoCard
+                key={p.id}
+                item={p}
+                width={cardWidth}
+                height={Math.round(cardWidth * 1.28)}
+                onPress={() => router.push({ pathname: '/places/[id]', params: { id: p.id } })}
+                testID={`creator-place-${p.id}`}
+              />
+            ))}
           </View>
         </View>
       </ScrollView>

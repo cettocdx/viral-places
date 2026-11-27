@@ -52,12 +52,15 @@ export function SaveToCollectionSheet({ venueId, createOnly }: { venueId: string
                   hapticSelection();
                   checked ? unsave(venueId, c.id) : save(venueId, c.id);
                 }}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52, paddingHorizontal: spacing.md, borderRadius: radius.cardSmall, borderCurve: 'continuous', borderWidth: 1, borderColor: checked ? colors.primaryAction : hairline, backgroundColor: pressed ? pressedTint() : colors.surface })}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52, paddingHorizontal: spacing.md, borderRadius: radius.cardSmall, borderCurve: 'continuous', borderWidth: 1, borderColor: checked ? colors.primaryAction : hairline, backgroundColor: checked ? pressedTint(0.07) : pressed ? pressedTint() : colors.surface })}
                 testID={`save-sheet-collection-${c.id}`}
               >
                 <Icon sf={checked ? 'checkmark.circle.fill' : 'circle'} material={checked ? 'check-circle' : 'radio-button-unchecked'} size={22} color={checked ? colors.primaryAction : colors.textSecondary} weight="regular" />
                 <ThemedText style={{ flex: 1 }} numberOfLines={1}>
                   {c.title}
+                </ThemedText>
+                <ThemedText variant="helper" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
+                  {t('saved.placesCount', { count: library.saves.filter((x) => x.collectionId === c.id).length })}
                 </ThemedText>
                 {c.id === library.lastUsedCollectionId ? (
                   <Icon sf="clock.arrow.circlepath" material="history" size={16} color={colors.textSecondary} weight="regular" />
@@ -77,7 +80,7 @@ export function SaveToCollectionSheet({ venueId, createOnly }: { venueId: string
             maxLength={80}
             accessibilityLabel={t('saved.collectionTitlePlaceholder')}
             onSubmitEditing={onCreate}
-            style={{ minHeight: 48, borderWidth: 1, borderColor: hairline, borderRadius: radius.cardSmall, backgroundColor: colors.surface, paddingHorizontal: spacing.md, fontSize: type.body.fontSize, color: colors.textPrimary }}
+            style={{ minHeight: 48, borderWidth: 1, borderColor: hairline, borderRadius: radius.cardSmall, borderCurve: 'continuous', backgroundColor: colors.surface, paddingHorizontal: spacing.md, fontSize: type.body.fontSize, color: colors.textPrimary }}
             testID="save-sheet-title"
           />
           <Button title={t('common.create')} onPress={onCreate} disabled={!title.trim()} testID="save-sheet-create" />

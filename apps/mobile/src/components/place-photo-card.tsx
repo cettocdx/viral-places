@@ -5,6 +5,7 @@ import type { MapPlaceItemDto } from '@viral-places/contracts';
 import { CATEGORY_META } from '@viral-places/domain';
 import { categoryColor, durations, mapTheme, trendingColor } from '@/theme';
 import { useT } from '@/hooks/use-t';
+import { shortNeighborhood } from '@/lib/neighborhood';
 import { Icon } from './icon';
 
 /**
@@ -39,7 +40,7 @@ export function PlacePhotoCard({ item, width, height, onPress, onLongPress, acce
         <View style={{ flex: 1, borderRadius: 19, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: categoryColor(item.category), alignItems: 'center', justifyContent: 'center' }}>
           <Icon sf={meta.sfSymbol} material={meta.materialIcon as never} size={30} color={mapTheme.paper} />
           {photo && !failed ? <Image source={{ uri: photo }} contentFit="cover" transition={durations.fast} onError={() => setFailed(true)} style={{ position: 'absolute', inset: 0 }} accessibilityIgnoresInvertColors /> : null}
-          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%', experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.3) 40%, rgba(0,0,0,0.78) 100%)' }} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%', experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.5) 40%, rgba(0,0,0,0.9) 100%)' }} />
           {item.trend.trending ? (
             <View pointerEvents="none" style={{ position: 'absolute', top: 8, [accessory ? 'left' : 'right']: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: mapTheme.paper, alignItems: 'center', justifyContent: 'center' }}>
               <Icon sf="flame.fill" material="local-fire-department" size={13} color={trendingColor} />
@@ -48,7 +49,7 @@ export function PlacePhotoCard({ item, width, height, onPress, onLongPress, acce
           {accessory ? <View style={{ position: 'absolute', top: 6, right: 6 }}>{accessory}</View> : null}
           <View pointerEvents="none" style={{ position: 'absolute', left: 10, right: 10, bottom: 9 }}>
             <Text style={{ fontSize: big ? 17 : 15, lineHeight: big ? 21 : 18, fontWeight: '600', letterSpacing: -0.2, color: mapTheme.paper }} numberOfLines={2}>{item.name}</Text>
-            <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 1 }} numberOfLines={1}>{t(`pin.${item.category}`)}{item.neighborhood ? ` · ${item.neighborhood}` : ''}</Text>
+            <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 1 }} numberOfLines={1}>{t(`pin.${item.category}`)}{item.neighborhood ? ` · ${shortNeighborhood(item.neighborhood)}` : ''}</Text>
           </View>
         </View>
       </View>
