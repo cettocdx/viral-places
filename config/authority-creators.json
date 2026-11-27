@@ -779,6 +779,105 @@
       ],
       "status": "existing",
       "note": "Ürün sahibi ekledi 29.10.2026: yalnız videoya bakılarak uygun tek mekan önerileri girer."
+    },
+    {
+      "handle": "gurmerehber",
+      "name": "GurmeRehber",
+      "cities": [
+        "İstanbul"
+      ],
+      "status": "verified",
+      "note": "Ürün sahibi onayı 27.11.2026: zevk çapalı keşif (7 çapa mekan; docs/content/tastemakers-istanbul-2026-11-27.md). İzlenme eşiği 1.000.",
+      "followers": 14539,
+      "minViews": 1000
+    },
+    {
+      "handle": "abartitesti",
+      "name": "Abartı Testi",
+      "cities": [
+        "İstanbul"
+      ],
+      "status": "verified",
+      "note": "Ürün sahibi onayı 27.11.2026: zevk çapalı keşif (4 çapa mekan; docs/content/tastemakers-istanbul-2026-11-27.md). İzlenme eşiği 1.000.",
+      "followers": 57500,
+      "minViews": 1000
+    },
+    {
+      "handle": "foodguidee_",
+      "name": "foodguidee_",
+      "cities": [
+        "İstanbul"
+      ],
+      "status": "verified",
+      "note": "Ürün sahibi onayı 27.11.2026: zevk çapalı keşif (4 çapa mekan; docs/content/tastemakers-istanbul-2026-11-27.md). İzlenme eşiği 1.000.",
+      "followers": 6297,
+      "minViews": 1000
+    },
+    {
+      "handle": "kaankiser",
+      "name": "kaankiser",
+      "cities": [
+        "İstanbul"
+      ],
+      "status": "verified",
+      "note": "Ürün sahibi onayı 27.11.2026: zevk çapalı keşif (3 çapa mekan; docs/content/tastemakers-istanbul-2026-11-27.md). İzlenme eşiği 1.000.",
+      "followers": 22378,
+      "minViews": 1000
+    },
+    {
+      "handle": "kahverehberi",
+      "name": "kahverehberi",
+      "cities": [
+        "İstanbul"
+      ],
+      "status": "verified",
+      "note": "Ürün sahibi onayı 27.11.2026: zevk çapalı keşif (3 çapa mekan; docs/content/tastemakers-istanbul-2026-11-27.md). İzlenme eşiği 1.000.",
+      "followers": 1359,
+      "minViews": 1000
+    },
+    {
+      "handle": "ustunecaygider",
+      "name": "Üstüne Çay Gider",
+      "cities": [
+        "İstanbul"
+      ],
+      "status": "verified",
+      "note": "Ürün sahibi onayı 27.11.2026: zevk çapalı keşif (3 çapa mekan; docs/content/tastemakers-istanbul-2026-11-27.md). İzlenme eşiği 1.000.",
+      "followers": 12564,
+      "minViews": 1000
+    },
+    {
+      "handle": "kisikatesakademi",
+      "name": "kisikatesakademi",
+      "cities": [
+        "İstanbul"
+      ],
+      "status": "verified",
+      "note": "Ürün sahibi onayı 27.11.2026: zevk çapalı keşif (3 çapa mekan; docs/content/tastemakers-istanbul-2026-11-27.md). İzlenme eşiği 1.000.",
+      "followers": 1266,
+      "minViews": 1000
+    },
+    {
+      "handle": "gurmoss.tv",
+      "name": "gurmoss",
+      "cities": [
+        "İstanbul"
+      ],
+      "status": "verified",
+      "note": "Ürün sahibi onayı 27.11.2026: zevk çapalı keşif (2 çapa mekan; docs/content/tastemakers-istanbul-2026-11-27.md). İzlenme eşiği 1.000.",
+      "followers": 129705,
+      "minViews": 1000
+    },
+    {
+      "handle": "enes",
+      "name": "LEO",
+      "cities": [
+        "İstanbul"
+      ],
+      "status": "verified",
+      "note": "Ürün sahibi onayı 27.11.2026: zevk çapalı keşif (2 çapa mekan; docs/content/tastemakers-istanbul-2026-11-27.md). İzlenme eşiği 1.000.",
+      "followers": 86456,
+      "minViews": 1000
     }
   ]
 }

@@ -13,13 +13,14 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { categoryFor, districtInName, pickCandidate } from './lib/place-match.mjs';
 
 const [IN, WORK] = process.argv.slice(2);
 const APPLY = process.argv.includes('--apply');
 const PROJECT = 'uwmbxcsvkieqyzhutjag';
 const STORAGE = `https://${PROJECT}.supabase.co/storage/v1`;
 const SC_KEY = process.env.SCRAPECREATORS_API_KEY;
-const UA = 'ElsewhereApp/0.1 (+https://github.com/cettocdx/viral-places)';
+const UA = process.env.VP_HTTP_UA ?? 'ElsewhereApp/0.1 (+https://github.com/cettocdx/viral-places)';
 mkdirSync(WORK, { recursive: true });
 const RIGHTS = 'scrapecreators-pilot';
 
@@ -53,59 +54,93 @@ function nameMatch(want, got) {
 }
 const FOOD_TYPES = new Set(Object.keys(OSM_CAT));
 async function nominatim(qs, country) {
-  const params = new URLSearchParams({ q: qs, format: 'jsonv2', limit: '8', addressdetails: '1', ...(country ? { countrycodes: country.toLowerCase() } : {}) });
+  const params = new URLSearchParams({ q: qs, format: 'jsonv2', limit: '8', addressdetails: '1', extratags: '1', ...(country ? { countrycodes: country.toLowerCase() } : {}) });
   await sleep(1100); // Nominatim kullanım kuralı: saniyede en fazla 1 istek
-  const r = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { 'User-Agent': UA } }).catch(() => null);
-  return (r?.ok ? await r.json() : []).map((x) => ({ name: x.name, type: x.type, lat: +x.lat, lng: +x.lon, osm: `${x.osm_type}/${x.osm_id}`, nb: x.address?.suburb ?? x.address?.neighbourhood ?? x.address?.city_district ?? null, cc: x.address?.country_code }));
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  return (r?.ok ? await r.json() : []).map((x) => ({ name: x.name, type: x.type, lat: +x.lat, lng: +x.lon, osm: `${x.osm_type}/${x.osm_id}`, nb: x.address?.suburb ?? x.address?.neighbourhood ?? x.address?.city_district ?? null, cc: x.address?.country_code, cuisine: x.extratags?.cuisine ?? null }));
 }
 async function photon(qs) {
   await sleep(300);
-  const r = await fetch(`https://photon.komoot.io/api/?${new URLSearchParams({ q: qs, limit: '8' })}`, { headers: { 'User-Agent': UA } }).catch(() => null);
+  const r = await fetch(`https://photon.komoot.io/api/?${new URLSearchParams({ q: qs, limit: '8' })}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
   const j = r?.ok ? await r.json() : { features: [] };
   return (j.features ?? []).map((f) => ({ name: f.properties.name, type: f.properties.osm_value, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], osm: `${({ N: 'node', W: 'way', R: 'relation' })[f.properties.osm_type] ?? f.properties.osm_type}/${f.properties.osm_id}`, nb: f.properties.district ?? f.properties.locality ?? null, cc: f.properties.countrycode }));
 }
 // Şehir merkezi biliniyorsa arama oraya bağlanır (29.10.2026): küresel aramada aynı adlı başka yer (Ness Patisserie →
 // 14.600 km) çıkıyor, küçük yerel mekanlar hiç bulunmuyordu. Overpass ad araması 30 km yarıçapta, yeme-içme türlerinde.
+let overpassFails = 0;
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\"]/g, '.');
 async function overpassAround(short, center) {
   const nameRe = reEsc(short.slice(0, 40));
   const body = `[out:json][timeout:25];nwr["name"~"${nameRe}",i]["amenity"~"^(${[...FOOD_TYPES].join('|')})$"](around:30000,${center.lat},${center.lng});out center tags 8;`;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  // Overpass iki aynada da yanıtsız kalabiliyor (27.11.2026: mekan başına dakikalar). Süre sınırı + art arda 3 hatada bu koşu için kapat.
+  if (overpassFails >= 3) return [];
+  for (let attempt = 0; attempt < 2; attempt++) {
     await sleep(1200);
-    const r = await fetch(OVERPASS[attempt % 2], { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA }, body: `data=${encodeURIComponent(body)}` }).catch(() => null);
+    const r = await fetch(OVERPASS[attempt % 2], { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA }, body: `data=${encodeURIComponent(body)}`, signal: AbortSignal.timeout(12_000) }).catch(() => null);
     if (r?.ok) {
+      overpassFails = 0;
       const j = await r.json().catch(() => ({ elements: [] }));
-      return (j.elements ?? []).map((e) => ({ name: e.tags?.name, type: e.tags?.amenity, lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon, osm: `${e.type}/${e.id}`, nb: e.tags?.['addr:suburb'] ?? e.tags?.['addr:district'] ?? null, cc: null })).filter((x) => x.lat != null);
+      return (j.elements ?? []).map((e) => ({ name: e.tags?.name, type: e.tags?.amenity, lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon, osm: `${e.type}/${e.id}`, nb: e.tags?.['addr:suburb'] ?? e.tags?.['addr:district'] ?? null, cc: null, cuisine: e.tags?.cuisine ?? null })).filter((x) => x.lat != null);
     }
   }
+  overpassFails += 1;
+  if (overpassFails === 3) console.error('Overpass yanıt vermiyor; bu koşuda atlanıyor (şube listesi yalnız Nominatim/Photon)');
   return [];
 }
 async function nominatimNear(qs, country, center) {
   const d = 0.35; // ~35 km kutu
-  const params = new URLSearchParams({ q: qs, format: 'jsonv2', limit: '8', addressdetails: '1', viewbox: `${center.lng - d},${center.lat + d},${center.lng + d},${center.lat - d}`, bounded: '1', ...(country ? { countrycodes: country.toLowerCase() } : {}) });
+  const params = new URLSearchParams({ q: qs, format: 'jsonv2', limit: '8', addressdetails: '1', extratags: '1', viewbox: `${center.lng - d},${center.lat + d},${center.lng + d},${center.lat - d}`, bounded: '1', ...(country ? { countrycodes: country.toLowerCase() } : {}) });
   await sleep(1100);
-  const r = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { 'User-Agent': UA } }).catch(() => null);
-  return (r?.ok ? await r.json() : []).map((x) => ({ name: x.name, type: x.type, lat: +x.lat, lng: +x.lon, osm: `${x.osm_type}/${x.osm_id}`, nb: x.address?.suburb ?? x.address?.neighbourhood ?? x.address?.city_district ?? null, cc: x.address?.country_code }));
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  return (r?.ok ? await r.json() : []).map((x) => ({ name: x.name, type: x.type, lat: +x.lat, lng: +x.lon, osm: `${x.osm_type}/${x.osm_id}`, nb: x.address?.suburb ?? x.address?.neighbourhood ?? x.address?.city_district ?? null, cc: x.address?.country_code, cuisine: x.extratags?.cuisine ?? null }));
 }
-async function geocode(name, city, country, center) {
-  const cacheFile = join(WORK, 'geo2', `${norm(name)}-${norm(city)}.json`);
-  const cached = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')) : undefined;
-  // Uzak yanlış eşleşme önbellekteyse (aynı adlı başka şehir) şehre bağlı yollarla yeniden denenir.
-  const farCache = cached && center && distanceKm(cached, center) > 60;
-  if (cached && !farCache) return cached;
-  mkdirSync(join(WORK, 'geo2'), { recursive: true });
-  const pick = (list) => list.find((x) => FOOD_TYPES.has(x.type) && nameMatch(name, x.name)) ?? null;
+// Semt merkezi (yalnız yerleşim/idari sonuç; aynı adlı dükkan semt sayılmaz). Şube seçimi buna göre yapılır.
+const CITY_DISTRICTS = JSON.parse(readFileSync(new URL('../config/city-discovery.json', import.meta.url), 'utf8')).cities;
+const CITY_SLUGS = { londra: 'london', milano: 'milan', newyork: 'new-york', losangeles: 'los-angeles', barselona: 'barcelona', roma: 'rome', firenze: 'florence', lizbon: 'lisbon' };
+const districtsOf = (city) => { const k = cityKey(city); const c = CITY_DISTRICTS[CITY_SLUGS[k] ?? k]; return c?.districts ? c.districts.split('|').filter((d) => /^[\p{L} ]{4,}$/u.test(d) && norm(d) !== k) : []; };
+async function districtCenter(district, city, center) {
+  const cacheFile = join(WORK, 'district', `${norm(district)}-${norm(city)}.json`);
+  if (existsSync(cacheFile)) return JSON.parse(readFileSync(cacheFile, 'utf8'));
+  mkdirSync(join(WORK, 'district'), { recursive: true });
+  const d = 0.6;
+  const params = new URLSearchParams({ q: `${district}, ${city}`, format: 'jsonv2', limit: '3', viewbox: `${center.lng - d},${center.lat + d},${center.lng + d},${center.lat - d}`, bounded: '1' });
+  await sleep(1100);
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  const hit = (r?.ok ? await r.json() : []).find((x) => ['boundary', 'place'].includes(x.category));
+  const res = hit ? { lat: +hit.lat, lng: +hit.lon } : null;
+  writeFileSync(cacheFile, JSON.stringify(res));
+  return res;
+}
+/**
+ * Konum (27.11.2026 yeniden yazıldı): ad sıkı eşleşir, creator'ın söylediği ya da adda yazan semte yakın şube seçilir;
+ * semt yokken birden çok şube varsa tahmin edilmez. Kural ve testler: scripts/lib/place-match.mjs.
+ * Dönüş: konum ya da { miss: neden }.
+ */
+async function geocode(name, city, country, center, neighborhood) {
+  const cacheFile = join(WORK, 'geo3', `${norm(name)}-${norm(city)}.json`);
+  if (existsSync(cacheFile)) return JSON.parse(readFileSync(cacheFile, 'utf8'));
+  mkdirSync(join(WORK, 'geo3'), { recursive: true });
+  const inName = districtInName(name, districtsOf(city));
+  const district = inName ?? neighborhood ?? null;
+  const hint = district && center ? await districtCenter(district, city, center) : null;
+  const drop = inName ? [inName] : [];
   const short = name.split(/[,(•|]/)[0].trim();
-  // Önceki turda bulunamayan (null önbellek) mekanlar yalnız şehre bağlı yeni yollarla denenir.
-  const runs = cached === null || farCache ? [] : [() => nominatim(`${name}, ${city}`, country), () => nominatim(`${short}, ${city}`, country), () => photon(`${short} ${city}`), () => nominatim(short, country)];
+  const runs = [() => nominatim(`${name}, ${city}`, country), () => nominatim(`${short}, ${city}`, country), () => photon(`${short} ${city}`)];
   if (center) runs.unshift(() => nominatimNear(short, country, center), () => overpassAround(short, center));
-  let hit = null;
-  for (const run of runs) {
-    hit = pick(await run());
-    if (hit) break;
+  if (district) runs.unshift(() => nominatim(`${short}, ${district}, ${city}`, country));
+  let hit = null, reason = 'no_name_match';
+  const seen = [];
+  // Şehre bağlı aramalar (şubeleri listeler) bittikten sonra karar verilebilir; ondan önce tek sonuç yanıltıcıdır.
+  const boundedDone = (district ? 1 : 0) + (center ? 2 : 0);
+  for (const [i, run] of runs.entries()) {
+    seen.push(...(await run()));
+    // Her adımda o ana kadarki tüm adaylar birlikte değerlendirilir: ikinci şube sonraki aramada çıkabilir.
+    const r = pickCandidate(seen, { name, foodTypes: FOOD_TYPES, hint, hintName: district, drop });
+    hit = r.hit; reason = r.reason;
+    if (hint ? r.hit : i + 1 >= boundedDone && r.reason !== 'no_name_match') break;
   }
-  const res = hit ? { lat: hit.lat, lng: hit.lng, osm: hit.osm, type: hit.type, category: OSM_CAT[hit.type], neighborhood: hit.nb, cc: (hit.cc ?? country ?? '').toUpperCase() } : null;
+  const res = hit ? { lat: hit.lat, lng: hit.lng, osm: hit.osm, type: hit.type, category: categoryFor(hit.type, hit.cuisine, OSM_CAT, name), neighborhood: hit.nb, cc: (hit.cc ?? country ?? '').toUpperCase(), district, kmFromDistrict: hit.km != null ? +hit.km.toFixed(1) : null, score: +hit.score.toFixed(2), osmName: hit.name } : { miss: reason, district };
   writeFileSync(cacheFile, JSON.stringify(res));
   return res;
 }
@@ -143,6 +178,16 @@ function bestStream(v) {
 
 let SERVICE = null;
 async function main() {
+  // VP_GEOCODE_ONLY=1: yalnız konum arar, hiçbir şey yazmaz. Girdi: [{ id, name, city, country, center:{lat,lng}, neighborhood }]
+  // (yayındaki yanlış konumlu mekanları yeni kuralla yeniden çözmek için; scripts/geo-audit.mjs çıktısından).
+  if (process.env.VP_GEOCODE_ONLY) {
+    const list = JSON.parse(readFileSync(IN, 'utf8'));
+    const out = [];
+    for (const v of list) { out.push({ ...v, geo: await geocode(v.name, v.city, v.country, v.center, v.neighborhood) }); process.stdout.write(out.at(-1).geo.miss ? '-' : '+'); }
+    writeFileSync(join(WORK, 'regeocode.json'), JSON.stringify(out, null, 1));
+    console.log(`\n${out.filter((x) => !x.geo.miss).length}/${out.length} yeniden konumlandı`);
+    return;
+  }
   const d = JSON.parse(readFileSync(IN, 'utf8'));
   const report = { input: d.candidates.length, merged: 0, attachedToExisting: 0, newVenues: 0, droppedNoLocation: [], newCities: [], videos: 0, credits: 0 };
 
@@ -177,8 +222,8 @@ async function main() {
     let venueId = city ? existingByKey.get(`${norm(g.venue)}|${city.id}`) : null;
     let geo = null;
     if (!venueId) {
-      geo = await geocode(g.venue, g.city, g.country, city && city.center_lat != null ? { lat: city.center_lat, lng: city.center_lng } : null);
-      if (!geo) { report.droppedNoLocation.push(`${g.venue} (${g.city})`); continue; }
+      geo = await geocode(g.venue, g.city, g.country, city && city.center_lat != null ? { lat: city.center_lat, lng: city.center_lng } : null, g.neighborhood);
+      if (geo.miss) { report.droppedNoLocation.push(`${g.venue} (${g.city}; ${geo.miss}${geo.district ? ', semt: ' + geo.district : ''})`); continue; }
       // Aynı adlı başka bir şehir/yer: konum, şehrin merkezinden 60 km'den uzaksa eşleşme reddedilir.
       const center = city ?? [...cityByKey.values()].find((c) => c.isNew && cityKey(c.name) === cityKey(g.city));
       if (center && center.center_lat != null) {

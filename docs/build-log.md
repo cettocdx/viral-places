@@ -650,3 +650,27 @@ Doğrulama: mobil `tsc --noEmit` PASS, 43 test PASS; iPhone 17 Pro simülatörü
 - **Koleksiyona kaydet / şehir seçici:** seçili satır zemin tonuyla da belli; koleksiyon satırında mekan sayısı.
 
 Doğrulama: mobil `tsc --noEmit` PASS, 43 test PASS; simülatörde gizlilik (önce/sonra), plana ekle (mevcut plan + yeni plan), plan detayı, Planlar sekmesi, koleksiyona kaydet görüldü. Kanıt: `docs/qa/screenshots/2026-11-25-plans.png`. NOT_RUN: silme eyleminin kendisi ve yeni adlandırmayla plan oluşturma (simülatördeki test verisi korunarak bırakıldı), büyük yazı/VoiceOver, fiziksel cihaz, Android.
+
+## 2026-11-27 — Zevk çapalı creator keşfi, İstanbul (VP-DATA-037)
+
+Ürün sahibi: "çok daha iyi influencer'lardan videolar eklemek istiyorum; saçma sapan mekan önerileri değil, yeni nesil çok iyi mekan önerisi yapanları bulmak istiyorum."
+- Okunan skill'ler: `.agents/skills/vp-product-governor`, `vp-creator-coverage`, `vp-source-ingestion`, `vp-media-rights`. Uygulanan kural: takipçi/izlenme yerine yer keşfi katkısı; keşif kaynağı ve yöntemi kayıtlı; "en iyi hesaplar" iddiası yok.
+- Ölçüm (canlı API, salt okuma): İstanbul 93 mekan / 52 hesap; 44 hesap tek videolu; 32 video @istbucketlist. Ek bulgu: "Choco Zuma Karaköy" 28.79 boylamında (Karaköy 28.97) — semt etiketi değil konum eşleşmesi yanlış.
+- Yeni: `config/tastemaker-anchors.json` (76 çapa mekan, kaynağıyla), `scripts/tastemaker-discover.mjs` (çapa başına TikTok araması → hesap başına kaç çapa; kredi tavanı, ham yanıt önbelleği). `scripts/authority-stage.mjs`: izlenme eşiği hesap başına `minViews` (varsayılan 50 bin, davranış değişmedi).
+- Çalıştırıldı: 76 arama + 25 profil = 101 kredi (~0,19 $). 65 çapada eşleşme, 403 hesap, 48'i ≥2 çapa. Liste: `docs/content/tastemakers-istanbul-2026-11-27.md`.
+- NOT_RUN: videoların izlenerek değerlendirilmesi, Instagram keşfi, diğer 14 şehir. Yayın (indirme, AI eleme, veritabanı) yapılmadı — hesap listesi ürün sahibi onayı bekliyor. `node --check` iki betikte PASS; birim testi yok.
+
+## 2026-11-27 — Yeni hesapların yayını ve konum düzeltmesi (VP-DATA-038, VP-GEO-001)
+
+Ürün sahibi: "Evet, 9 hesabı ekle", "Konum hatalarını düzelt", "yap hepsini" (yanlış mekanları taşı/gizle, yeni videoları yayınla; canlı yazma onayı).
+- Okunan skill'ler: `vp-product-governor`, `vp-creator-coverage`, `vp-source-ingestion`, `vp-media-rights`, `vp-place-resolution`. Uygulanan kural: yanlış şube riski gizlenmez; emin olunmayan konum yayınlanmaz; silme yerine gizleme + yedek.
+- Kod: `scripts/lib/place-match.mjs` (sıkı ad puanı, semt ipucuna en yakın şube ≤4 km, ipucu yokken çok şubede ret) + `scripts/__tests__/place-match.test.mjs` (12 test PASS); `scripts/authority-publish.mjs` yeni `geocode`, `VP_GEOCODE_ONLY`, isteklere süre sınırı ve Overpass kesicisi (art arda 3 yanıtsızlıkta koşu boyunca atlanır); `scripts/geo-audit.mjs`, `scripts/geo-hints.mjs`; `config/authority-creators.json` 9 hesap (`minViews` 1000).
+- Aday üretimi: 9 hesap → 701 aday (151 kredi, 1.001 AI çağrısı); adsızlar için çözümleme 38 kredi → 670 aday.
+- Konumlama (yalnız OpenStreetMap; Overpass iki aynada da yanıtsızdı): 597 ayrı mekandan 121'i bulundu; 368 ad eşleşmedi, 40 semtten uzak, 29 çok şubeli. Elle inceleme: 10 şüpheli eşleşme çıkarıldı, 4 çift ad birleştirildi → 136 video.
+- Yayın: 172 kredi (36'sı sonuçsuz yeniden deneme). 100 video yüklendi; 36 videoda ≥720p yalnız bytevc2 olduğu için kalite kuralı reddetti (kural değiştirilmedi), bu yüzden boş kalan 21 yeni mekan gizlendi.
+- Denetim (`authority-audit --apply`, tüm 980 video): 24 kaynak satırı silindi (yedek `audit-removed.json`), 3 hata. Sonuç: yeni videolardan 69'u yayında (gurmerehber 16, foodguidee_ 13, abartitesti 11, kaankiser 10, kahverehberi 8, enes 5, ustunecaygider 4, gurmoss.tv 2).
+- Konum düzeltmesi: 819 mekan denetlendi, 156'sı yeniden arandı → 14 taşındı (ör. Yakamoz Balık Karaköy 36 km), 142 gizlendi (123 ad eşleşmedi, 17 semtten uzak, 1 çok şubeli, 1 elle: Dani Brasserie→Casa Dani), 4 mekan kahve→yemek. Yedek: `~/viral-places-ref/content/geofix-2026-11-27/backup-before-fix.json`, uygulanan SQL `fix.sql`.
+- Canlı durum (veritabanı sayımı): 728 yayında mekan, 830 video; İstanbul 112 mekan / 136 video.
+- BLOCKED: `GOOGLE_PLACES_API_KEY` boş → 452 aday video ve gizlenen 142 mekan OSM ile konumlanamıyor. NOT_RUN: `venue-practical` (Overpass yanıtsız), 118 belirsiz mekanın incelenmesi, videoların insan gözüyle izlenmesi, fiziksel cihaz.
+- Kart özetleri (`authority-summarize --apply`): iki koşu ağ hatasıyla düştü (EHOSTUNREACH, UND_ERR_BODY_TIMEOUT) → betikte iki isteğe süre sınırı ve gövde hatası yakalama eklendi. Üçüncü koşu: özeti boş 157 yayındaki mekandan 82'sine özet yazıldı; 75'inde videodan kaynaklı madde çıkmadı (boş bırakıldı, uydurulmadı).
+- NOT_RUN (ek): simülatör kontrolü — aynı simülatörde başka bir uygulama açıktı. Canlı API kontrolü: CZN Burak (Etiler) ve Yakamoz Balık Karaköy doğru koordinatta döndü.

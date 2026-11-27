@@ -75,7 +75,7 @@ for (const c of cfg) {
       const views = Number(a.statistics?.play_count ?? 0), dur = (a.video?.duration ?? a.duration ?? 0) / (a.video?.duration > 1000 ? 1000 : 1);
       const best = bestH264(a.video);
       if ((a.create_time ?? 0) < SINCE) { rej(`older_than_${MONTHS}m`); continue; }
-      if (views < 50_000) { rej('views_below_50k'); continue; }
+      if (views < (c.minViews ?? 50_000)) { rej('views_below_min'); continue; } // c.minViews: zevk çapasıyla seçilmiş hesaplarda izlenme eşiği düşürülebilir (27.11.2026)
       if (!best || best.short < 720 || !(best.h > best.w)) { rej('below_720p_or_horizontal'); continue; }
       if (dur && (dur < 6 || dur > 180)) { rej('duration'); continue; }
       if (RECIPE.test(a.desc ?? '')) { rej('recipe_caption'); continue; }

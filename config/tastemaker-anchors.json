@@ -1,0 +1,684 @@
+{
+ "schemaVersion": "1.0",
+ "city": "istanbul",
+ "note": "Zevk çapası (27.11.2026): editörlerin seçtiği yeni nesil / kaliteli mekanlar. Creator keşfi bu mekanları kimin çektiğine bakar; izlenme sayısı ölçüt değildir. 'editor' kaynaklı satırlar yayın listesinden değil, asistanın bilgisinden eklendi (üçüncü nesil kahve); doğrulanmadı.",
+ "sources": {
+  "michelin-2026": "MICHELIN Guide Türkiye 2026, İstanbul (guide.michelin.com, 27.11.2026 okundu)",
+  "yemekcom-2026-yeni": "yemek.com 'İstanbul'un en yeni mekanları 2026'",
+  "timeout-2024-yeni": "Time Out İstanbul 'Bu ay keşfetmeniz gereken yeni mekanlar' (5 Şubat 2024)",
+  "timeout-en-iyi": "Time Out İstanbul 'İstanbul'da yeni açılan mekanlar' (liste eski; yalnız fırın/pastane satırları)",
+  "timeout-2024-kafeler": "Time Out İstanbul 'İstanbul'un en iyi 10 kafesi' (7 Mart 2024)",
+  "editor": "asistan eklemesi, yayın kaynağı yok"
+ },
+ "anchors": [
+  {
+   "name": "TURK Fatih Tutak",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "2 yıldız",
+   "match": [
+    "turkfatihtutak",
+    "fatihtutak"
+   ]
+  },
+  {
+   "name": "Nicole",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "1 yıldız",
+   "query": "Nicole restaurant istanbul",
+   "match": [
+    "nicolerestaurant",
+    "nicoleistanbul"
+   ]
+  },
+  {
+   "name": "Mikla",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "1 yıldız",
+   "query": "Mikla restaurant istanbul",
+   "match": [
+    "mikla"
+   ]
+  },
+  {
+   "name": "Neolokal",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "1 yıldız"
+  },
+  {
+   "name": "Araka",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "1 yıldız",
+   "query": "Araka Yeniköy",
+   "match": [
+    "arakayenikoy",
+    "arakarestaurant",
+    "arakaistanbul"
+   ]
+  },
+  {
+   "name": "Arkestra",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "1 yıldız",
+   "query": "Arkestra Etiler",
+   "match": [
+    "arkestra"
+   ]
+  },
+  {
+   "name": "Casius Antioch Kitchen",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand",
+   "match": [
+    "casius"
+   ]
+  },
+  {
+   "name": "Cuma",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand",
+   "query": "Cuma Çukurcuma restoran",
+   "match": [
+    "cumacukurcuma",
+    "cumarestaurant",
+    "cumaistanbul"
+   ]
+  },
+  {
+   "name": "Karaköy Lokantası",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand"
+  },
+  {
+   "name": "Tershane",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand",
+   "query": "Tershane restaurant istanbul",
+   "match": [
+    "tershanerestaurant",
+    "tershaneistanbul",
+    "tershanekarakoy"
+   ]
+  },
+  {
+   "name": "Ali Ocakbaşı",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand"
+  },
+  {
+   "name": "Pandeli",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand"
+  },
+  {
+   "name": "Foxy Nişantaşı",
+   "source": "michelin-2026",
+   "kind": "bar",
+   "tier": "Bib Gourmand",
+   "match": [
+    "foxynisantasi",
+    "foxyistanbul",
+    "foxywine"
+   ]
+  },
+  {
+   "name": "Mahir Lokantası",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand"
+  },
+  {
+   "name": "SADE Beş Denizler Mutfağı",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand",
+   "match": [
+    "besdenizlermutfagi",
+    "sadebesdenizler"
+   ]
+  },
+  {
+   "name": "Tatbak",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand"
+  },
+  {
+   "name": "Yanyalı Fehmi Lokantası",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand",
+   "match": [
+    "yanyalifehmi"
+   ]
+  },
+  {
+   "name": "Parvus Kalamış",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand",
+   "match": [
+    "parvus"
+   ]
+  },
+  {
+   "name": "Ahmet Ustam Ocakbaşı",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand",
+   "match": [
+    "ahmetustamocakbasi",
+    "ahmetustam"
+   ]
+  },
+  {
+   "name": "Nazende Cadde",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand",
+   "match": [
+    "nazendecadde",
+    "nazende"
+   ]
+  },
+  {
+   "name": "mutfakkoz",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand"
+  },
+  {
+   "name": "Tavacı Recep Usta",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "Bib Gourmand"
+  },
+  {
+   "name": "Aila",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "query": "Aila restaurant istanbul",
+   "match": [
+    "ailarestaurant",
+    "ailaistanbul",
+    "ailafairmont"
+   ]
+  },
+  {
+   "name": "telezzüz",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki"
+  },
+  {
+   "name": "Alaf",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "query": "Alaf Kuruçeşme",
+   "match": [
+    "alafkurucesme",
+    "alafrestaurant",
+    "alafistanbul"
+   ]
+  },
+  {
+   "name": "Muutto",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "query": "Muutto Moda",
+   "match": [
+    "muutto"
+   ]
+  },
+  {
+   "name": "Yeni Lokanta",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki"
+  },
+  {
+   "name": "Mürver",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "query": "Mürver restaurant Karaköy",
+   "match": [
+    "murver"
+   ]
+  },
+  {
+   "name": "The Red Balloon",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "query": "The Red Balloon Kadıköy",
+   "match": [
+    "theredballoon",
+    "redballoonkadikoy"
+   ]
+  },
+  {
+   "name": "AŞEKA",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "query": "Aşeka restaurant istanbul",
+   "match": [
+    "aseka"
+   ]
+  },
+  {
+   "name": "Aheste",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "query": "Aheste Pera",
+   "match": [
+    "aheste"
+   ]
+  },
+  {
+   "name": "Gallada",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "match": [
+    "gallada"
+   ]
+  },
+  {
+   "name": "Okra İstanbul",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "match": [
+    "okraistanbul",
+    "okrarestaurant"
+   ]
+  },
+  {
+   "name": "BİZ İstanbul",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "query": "Biz İstanbul restaurant AKM",
+   "match": [
+    "bizistanbul"
+   ]
+  },
+  {
+   "name": "Basta Neo Bistro",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "match": [
+    "bastaneobistro",
+    "bastastreetfood",
+    "bastaneo"
+   ]
+  },
+  {
+   "name": "Herise İstanbul",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "match": [
+    "herise"
+   ]
+  },
+  {
+   "name": "Havuş Lokantası",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "match": [
+    "havus"
+   ]
+  },
+  {
+   "name": "Sapa İstanbul",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "match": [
+    "sapaistanbul",
+    "saparestaurant"
+   ]
+  },
+  {
+   "name": "Fauna",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "query": "Fauna Moda restaurant",
+   "match": [
+    "faunamoda",
+    "faunakadikoy",
+    "faunaistanbul",
+    "faunarestaurant"
+   ]
+  },
+  {
+   "name": "Apartıman Yeniköy",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "match": [
+    "apartimanyenikoy",
+    "apartiman"
+   ]
+  },
+  {
+   "name": "Lokanta Limu",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki"
+  },
+  {
+   "name": "Lokanta 1741",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki"
+  },
+  {
+   "name": "Aida vino e cucina",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki",
+   "match": [
+    "aidavino",
+    "aidavinoecucina"
+   ]
+  },
+  {
+   "name": "Khorasani",
+   "source": "michelin-2026",
+   "kind": "restaurant",
+   "tier": "seçki"
+  },
+  {
+   "name": "June",
+   "source": "yemekcom-2026-yeni",
+   "kind": "restaurant",
+   "query": "June Teşvikiye restoran",
+   "match": [
+    "juneistanbul",
+    "juneteşvikiye",
+    "junetesvikiye",
+    "junenisantasi"
+   ]
+  },
+  {
+   "name": "Manifest Roof",
+   "source": "yemekcom-2026-yeni",
+   "kind": "restaurant",
+   "query": "Manifest Roof Galata"
+  },
+  {
+   "name": "Çil Moda",
+   "source": "yemekcom-2026-yeni",
+   "kind": "restaurant",
+   "query": "Çil Moda restoran",
+   "match": [
+    "cilmoda",
+    "cilkadikoy",
+    "cilrestaurant"
+   ]
+  },
+  {
+   "name": "Machi",
+   "source": "yemekcom-2026-yeni",
+   "kind": "restaurant",
+   "query": "Machi Suadiye",
+   "match": [
+    "machisuadiye",
+    "machiistanbul",
+    "machirestaurant"
+   ]
+  },
+  {
+   "name": "Ruuz",
+   "source": "yemekcom-2026-yeni",
+   "kind": "restaurant",
+   "query": "Ruuz Kalamış",
+   "match": [
+    "ruuz"
+   ]
+  },
+  {
+   "name": "Maison Mariel",
+   "source": "yemekcom-2026-yeni",
+   "kind": "restaurant"
+  },
+  {
+   "name": "Tarantella Pizza Napoletana",
+   "source": "yemekcom-2026-yeni",
+   "kind": "restaurant",
+   "query": "Tarantella pizza Moda",
+   "match": [
+    "tarantella"
+   ]
+  },
+  {
+   "name": "Kontuar",
+   "source": "yemekcom-2026-yeni",
+   "kind": "restaurant",
+   "query": "Kontuar Pera Asmalımescit",
+   "match": [
+    "kontuar"
+   ]
+  },
+  {
+   "name": "Rüya İstanbul",
+   "source": "yemekcom-2026-yeni",
+   "kind": "restaurant",
+   "query": "Rüya İstanbul Çırağan",
+   "match": [
+    "ruyaistanbul",
+    "ruyarestaurant"
+   ]
+  },
+  {
+   "name": "Not That Kitchen",
+   "source": "yemekcom-2026-yeni",
+   "kind": "restaurant"
+  },
+  {
+   "name": "Sakhalin İstanbul",
+   "source": "timeout-2024-yeni",
+   "kind": "restaurant",
+   "match": [
+    "sakhalin"
+   ]
+  },
+  {
+   "name": "İoki Nau",
+   "source": "timeout-2024-yeni",
+   "kind": "restaurant",
+   "match": [
+    "iokinau",
+    "ioki"
+   ]
+  },
+  {
+   "name": "Olden 1545",
+   "source": "timeout-2024-yeni",
+   "kind": "restaurant",
+   "match": [
+    "olden1545"
+   ]
+  },
+  {
+   "name": "Kompartıman",
+   "source": "timeout-2024-yeni",
+   "kind": "restaurant",
+   "query": "Kompartıman Kadıköy",
+   "match": [
+    "kompartiman"
+   ]
+  },
+  {
+   "name": "Serica",
+   "source": "timeout-2024-yeni",
+   "kind": "restaurant",
+   "query": "Serica restaurant Şişhane",
+   "match": [
+    "sericarestaurant",
+    "sericaistanbul",
+    "sericasishane"
+   ]
+  },
+  {
+   "name": "Emi İstanbul",
+   "source": "timeout-2024-yeni",
+   "kind": "cafe",
+   "query": "Emi Cihangir kahve",
+   "match": [
+    "emiistanbul",
+    "emicihangir"
+   ]
+  },
+  {
+   "name": "Göçmen Artisan Bakery",
+   "source": "timeout-2024-yeni",
+   "kind": "bakery",
+   "match": [
+    "gocmenartisan",
+    "gocmenbakery"
+   ]
+  },
+  {
+   "name": "Casa Cooklife",
+   "source": "timeout-2024-yeni",
+   "kind": "restaurant",
+   "match": [
+    "cooklife"
+   ]
+  },
+  {
+   "name": "Nite Ortaköy",
+   "source": "timeout-2024-yeni",
+   "kind": "restaurant",
+   "query": "Nite Ortaköy restoran",
+   "match": [
+    "niteortakoy",
+    "niteistanbul"
+   ]
+  },
+  {
+   "name": "Dem Moda",
+   "source": "timeout-2024-kafeler",
+   "kind": "cafe",
+   "match": [
+    "demmoda"
+   ]
+  },
+  {
+   "name": "Chado Tea",
+   "source": "timeout-2024-kafeler",
+   "kind": "cafe",
+   "query": "Chado Tea Arnavutköy",
+   "match": [
+    "chado"
+   ]
+  },
+  {
+   "name": "Hane Çikolata Kahve",
+   "source": "timeout-2024-kafeler",
+   "kind": "cafe",
+   "match": [
+    "hanecikolata"
+   ]
+  },
+  {
+   "name": "180° Coffee Bakery",
+   "source": "timeout-2024-kafeler",
+   "kind": "bakery",
+   "query": "180 Coffee Bakery Moda",
+   "match": [
+    "180coffee"
+   ]
+  },
+  {
+   "name": "Naan Bakeshop",
+   "source": "timeout-en-iyi",
+   "kind": "bakery",
+   "match": [
+    "naanbakeshop"
+   ]
+  },
+  {
+   "name": "Meri Bakery",
+   "source": "timeout-en-iyi",
+   "kind": "bakery",
+   "query": "Meri Bakery Emirgan",
+   "match": [
+    "meribakery"
+   ]
+  },
+  {
+   "name": "Petra Roasting Co.",
+   "source": "editor",
+   "kind": "cafe",
+   "match": [
+    "petraroasting",
+    "petracoffee"
+   ]
+  },
+  {
+   "name": "Kronotrop",
+   "source": "editor",
+   "kind": "cafe"
+  },
+  {
+   "name": "Coffee Sapiens",
+   "source": "editor",
+   "kind": "cafe"
+  },
+  {
+   "name": "Norm Coffee",
+   "source": "editor",
+   "kind": "cafe"
+  },
+  {
+   "name": "Montag Coffee Roasters",
+   "source": "editor",
+   "kind": "cafe",
+   "match": [
+    "montagcoffee",
+    "montag"
+   ]
+  },
+  {
+   "name": "Story Coffee",
+   "source": "editor",
+   "kind": "cafe",
+   "query": "Story Coffee Moda",
+   "match": [
+    "storycoffee"
+   ]
+  },
+  {
+   "name": "Cherrybean Coffees",
+   "source": "editor",
+   "kind": "cafe",
+   "match": [
+    "cherrybean"
+   ]
+  }
+ ]
+}

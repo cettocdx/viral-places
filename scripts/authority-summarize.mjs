@@ -31,7 +31,8 @@ async function transcript(url) {
   if (existsSync(file)) return readFileSync(file, 'utf8');
   if (!SC_KEY) return '';
   const r = await fetch(`https://api.scrapecreators.com/v1/tiktok/video/transcript?url=${encodeURIComponent(url)}&use_ai_as_fallback=false`, { headers: { 'x-api-key': SC_KEY } }).catch(() => null);
-  const t = r?.ok ? ((await r.json()).transcript ?? '') : null;
+  // Gövde yarıda kesilebilir (27.11.2026: UND_ERR_BODY_TIMEOUT tüm koşuyu düşürdü); hata = metin yok, önbelleğe yazılmaz.
+  const t = r?.ok ? await r.json().then((j) => j.transcript ?? '').catch(() => null) : null;
   if (t != null) writeFileSync(file, t);
   return t ?? '';
 }
@@ -87,9 +88,9 @@ async function summarize(v) {
   const text = `Mekan: ${v.name} (${v.city})\n\n${parts.join('\n\n')}${imgs.length ? '\n\nEkteki kareler bu videolardan; ekrandaki yazılar ve görüntü de kanıttır (yemek adları, manzara, ortam). Görüntüden çıkardığın maddeyi ilgili videonun kimliğine bağla.' : ''}`;
   const body = { model: MODEL, max_tokens: 700, system: SYSTEM, messages: [{ role: 'user', content: [...imgs.map((data) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text }] }] };
   for (let attempt = 0; attempt < 4; attempt++) {
-    const r = await fetch(AI_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'x-api-key': AI_KEY, authorization: `Bearer ${AI_KEY}` }, body: JSON.stringify(body) }).catch(() => null);
-    if (r?.ok) {
-      const j = await r.json();
+    const r = await fetch(AI_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'x-api-key': AI_KEY, authorization: `Bearer ${AI_KEY}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(120_000) }).catch(() => null);
+    const j = r?.ok ? await r.json().catch(() => null) : null;
+    if (j) {
       const t = (j.content ?? []).map((x) => x.text ?? '').join('');
       try {
         const out = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
